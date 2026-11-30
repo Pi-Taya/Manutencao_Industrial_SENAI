@@ -44,6 +44,9 @@ final class ChamadoService // final impede que outras classemherdem ela,pra lóg
     // Único perfil que transforma chamado em ordem de serviço. Ajuste ao nome usado em perfis.tipo_perfil. ???
     public const PERFIL_PCM = 'PCM';
 
+    // Constantre para perfis que podem alterar o status de um agendamento. Ajuste aos nomes de perfis.tipo_perfil
+    public const PERFIS_ALTERAR_AGENDAMENTO = ['ADM', 'PCM', 'Gestor'];
+
     // Ordem de peso da cor do alerta 
     private const PESO_COR = ['vermelho' => 3, 'amarelo' => 2, 'verde' => 1];
 
@@ -174,17 +177,19 @@ final class ChamadoService // final impede que outras classemherdem ela,pra lóg
         return $datas;
     }
 
-    // ------------------------------------------------------------------
-    // 3. STATUS DO AGENDAMENTO
+        // ------------------------------------------------------------------
+    // 3. STATUS DO AGENDAMENTO PREVENTIVO
     // ------------------------------------------------------------------
 
-    /** Status que um agendamento deveria ter hoje. */
+    // Status que um agendamento deveria ter hoje
     public function statusAgendamento(
-        DateTimeInterface $dataPrevista,
-        DateTimeInterface $hoje,
-        bool $realizada = false,
-        bool $cancelada = false
+        DateTimeInterface $dataPrevista, // quando a manutenção estava prevista
+        DateTimeInterface $hoje,         // data de referência
+        bool $realizada = false,         // já foi feita?
+        bool $cancelada = false          // foi cancelada?
     ): string {
+        // não consulta TRANSICOES: quem aplica essas regras é transitar
+
         if ($cancelada) {
             return 'Cancelado';
         }
@@ -192,24 +197,37 @@ final class ChamadoService // final impede que outras classemherdem ela,pra lóg
             return 'Realizado';
         }
 
+        // compara só os dias (dia() zera a hora): antes de hoje = Atrasado
         return $this->dia($dataPrevista) < $this->dia($hoje) ? 'Atrasado' : 'Agendado';
     }
 
-    public function podeTransitar(string $de, string $para): bool
+    // limita a alteração de status aos perfis permitidos
+    public function perfilPodeAlterarAgendamento(string $perfil): bool
     {
-        return in_array($para, self::TRANSICOES[$de] ?? [], true);
+        return in_array($perfil, self::PERFIS_ALTERAR_AGENDAMENTO, true);
     }
 
-    /** Valida e devolve o novo status; lança exceção se a mudança não for permitida. */
-    public function transitar(string $de, string $para): string
+    // A mudança de status é permitida para esse perfil? constante perfilPodeAlterarAgendamento regula isso
+    public function podeTransitar(string $de, string $para, string $perfil): bool
     {
-        if (!$this->podeTransitar($de, $para)) {
+        // primeiro o perfil, depois a regra de transição
+        return $this->perfilPodeAlterarAgendamento($perfil)
+            && in_array($para, self::TRANSICOES[$de] ?? [], true);
+    }
+
+    // Valida perfil e transição; devolve o novo status ou lança exceção
+    public function transitar(string $de, string $para, string $perfil): string
+    {
+        // checagem separada para a mensagem dizer o motivo real
+        if (!$this->perfilPodeAlterarAgendamento($perfil)) {
+            throw new InvalidArgumentException('Seu perfil não tem permissão para alterar o status do agendamento.');
+        }
+        if (!$this->podeTransitar($de, $para, $perfil)) {
             throw new InvalidArgumentException("Não é possível mudar de '{$de}' para '{$para}'.");
         }
 
         return $para;
     }
-
     // ------------------------------------------------------------------
     // 4. GERAÇÃO AUTOMÁTICA DE ORDEM DE SERVIÇO
     // ------------------------------------------------------------------
