@@ -124,6 +124,7 @@ final class ChamadoService // final impede que outras classemherdem ela,pra lóg
         }
 
         return $erros;
+        //ps: normalmente ids começam em 1, por isso id-maquina = 0 é rejeitado
     }
 
     /** Próxima data depois de $base. Retorna null se passar de data_fim. */
@@ -137,11 +138,12 @@ final class ChamadoService // final impede que outras classemherdem ela,pra lóg
         }
 
         $proxima = $this->dia($base)->modify("+{$frequenciaDias} days");
-
+//** dia() converte para DateTimeImmutable com hora zerada (00:00) e modify soma os dias, devolvendo uma nova data. A hora é descartada porque o cronograma trabalha por dia */
         if ($dataFim !== null && $proxima > $this->dia($dataFim)) {
             return null;
+            //** Se existe dataFim e a próxima data é posterior a ela, retorna null. Como o > é estrito, uma próxima data igual ao fim ainda é válida. */
         }
-
+//** usada em ocorrencias (para montar a lista de datas do plano) e em gerarOrdemServico (para avançar proxima_data depois de gerar a OS). Nas duas, o null é o sinal para parar. */
         return $proxima;
     }
 
