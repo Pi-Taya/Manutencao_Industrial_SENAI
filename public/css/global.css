@@ -576,6 +576,10 @@ td a, td button {
     margin-top: 1rem;
 }
 
+.status-action-form > button {
+    margin-top: .75rem;
+}
+
 .modal-content form {
     display: grid;
     gap: .55rem;

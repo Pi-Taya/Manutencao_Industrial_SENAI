@@ -57,7 +57,7 @@
 
     <!-- Formulário de Alteração de Status -->
     @if($podeExecutarOs)
-        <form action="{{ route('ordens.status', $ordem->id_ordem_servico) }}" method="POST" class="card form-card action-form">
+        <form action="{{ route('ordens.status', $ordem->id_ordem_servico) }}" method="POST" class="card form-card action-form status-action-form">
             @csrf
             @method('PATCH')
             <label for="status"><strong>Alterar Status da OS:</strong></label>
