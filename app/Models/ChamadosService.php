@@ -10,6 +10,7 @@ use DateTimeInterface; // para aceitar qq um dos 2: datatime ou datatimeimmutabl
 use InvalidArgumentException; //qndo um argumento é invalido, usado em : prazodeatendimento(prioridade invalida); proximadata(frequencia <1) e etc
 
 
+
 final class ChamadoService // final impede que outras classemherdem ela,pra lógica não ser alterada por herança
 {
     //chave vem da tabela:status_prioridade e o valor de:tempo_limite_atendimento : prazo máx de atendimento em horas.
@@ -40,6 +41,9 @@ final class ChamadoService // final impede que outras classemherdem ela,pra lóg
 
     //Ciclo do chamado: Aberto (aparece como alerta) -> Convertido (virou OS) ou Cancelado, é excluido??
     public const STATUS_CHAMADO = ['Aberto', 'Convertido', 'Cancelado'];
+
+    public const PERFIL_PCM = 'PCM';
+    public const PERFIS_ALTERAR_AGENDAMENTO = ['ADM', 'PCM', 'Gestor'];
 
     // Único perfil que transforma chamado em ordem de serviço. Ajuste ao nome usado em perfis.tipo_perfil. ???
     public const PERFIL_PCM = 'PCM';
@@ -314,12 +318,14 @@ final class ChamadoService // final impede que outras classemherdem ela,pra lóg
         $concluidos = count(array_filter($itens, fn(array $i) => !empty($i['status_manutencao'])));
 
         return [
-            'total'      => $total,
+            'total'      => $total, //Quantidade de itens do checklist
             'concluidos' => $concluidos,
-            'percentual' => $total > 0 ? (int) round($concluidos / $total * 100) : 0,
-            'completo'   => $total > 0 && $concluidos === $total,
+            'percentual' => $total > 0 ? (int) round($concluidos / $total * 100) : 0, //Divide concluídos pelo total, multiplica por 100 e arredonda para inteiro
+            'completo'   => $total > 0 && $concluidos === $total, // Só é true se há pelo menos um item e todos foram feitos
         ];
     }
+
+    //ex: 4 itens, 3 feitos → total 4, concluidos 3, percentual 75, completo false
 
     // ------------------------------------------------------------------
     // 6. CHAMADOS (solicitação do operador) E PAINEL DE ALERTAS
