@@ -7,52 +7,83 @@
         <meta name="description" content="A Dependency Manager for PHP">
         <meta name="viewport" content="width=device-width,initial-scale=1">
 
-        <link rel="stylesheet" href="/build/app.css?v=3">
+        <link rel="stylesheet" href="/build/app.css?v=4">
+        <script>document.documentElement.classList.add('js');</script>
             </head>
 
     <body>
         <div id="container">
-            <header>
-                            </header>
+            <header class="site-header">
+                <div class="site-header-inner">
+                                            <a class="brand"
+                           href="/"
+                           title="Go back to the homepage"
+                           aria-label="Go back to the homepage"><img src="/img/logo-composer-transparent.png" alt="" />Composer</a>
+                        <nav class="site-nav" aria-label="Main">
+                            <a class=""
+                               href="/doc/00-intro.md"
+                               title="Getting started with Composer"
+                               aria-label="Getting started with Composer">Getting Started</a>
+                            <a class=""
+                               href="/download/"
+                               title="Go to the Download page to see how to download Composer"
+                               aria-label="Go to the Download page to see how to download Composer">Download</a>
+                            <a class=""
+                               href="/doc/"
+                               title="View the Composer documentation"
+                               aria-label="View the Composer documentation">Documentation</a>
+                            <a href="https://packagist.org/"
+                               title="Browse Composer packages on packagist.org (external link to Packagist.org)"
+                               aria-label="Browse Composer packages on packagist.org (external link to Packagist.org)">Browse Packages</a>
+                        </nav>
+                        <div id="docsearch"></div>
+                                    </div>
+            </header>
             <main role="main">
-                <div id="main">
+                <div id="main" class="">
                     
-    <section role="banner">
+    <section class="hero" role="banner">
         <div class="logo">
             <figure>
                 <img src="/img/logo-composer-transparent.png"
                      alt="The Composer Official Logo: a male orchestra conductor with both arms in the air and his head tilted down, reading music sheets"/>
             </figure>
-            <h1 class="slogan" role="definition">
-                A Dependency Manager for PHP
-            </h1>
-            <p class="latest">Latest: <strong>2.11.3</strong> (<a href="/changelog/2.11.3" title="Changelog for version 2.11.3" aria-label="Changelog for version 2.11.3">changelog</a>)</p>
-                    </div>
-    </section>
-
-    <article>
-        <p class="buttons">
-            <a href="/doc/00-intro.md"
+        </div>
+        <h1 class="slogan" role="definition">
+            A Dependency Manager for PHP
+        </h1>
+        <p class="latest">Latest: <strong>2.11.3</strong> (<a href="/changelog/2.11.3" title="Changelog for version 2.11.3" aria-label="Changelog for version 2.11.3">changelog</a>)</p>
+                <p class="hero-actions">
+            <a class="btn btn-primary"
+               href="/doc/00-intro.md"
                title="Getting started with Composer" aria-label="Getting started with Composer">Getting Started</a>
-            <a href="/download/"
+            <a class="btn"
+               href="/download/"
                title="How to download Composer" aria-label="How to download Composer">Download</a>
         </p>
-        <p class="buttons">
-            <a href="/doc/"
-               title="View the Composer documentation"
-               aria-label="View the Composer documentation">Documentation</a>
-            <a href="https://packagist.org/"
-               title="Browse Composer packages on packagist.org (external link)"
-               aria-label="Follow this link to browse Composer packages on packagist.org (external link)">Browse Packages</a>
-        </p>
-        <p class="buttons">
-            <a href="https://github.com/composer/composer/issues"
-               title="View current issues on GitHub (external link)"
-               aria-label="Follow this link to view the current issues on GitHub (external link)">Issues</a>
-            <a href="https://github.com/composer/composer"
-               title="Browse project on GitHub (external link)"
-               aria-label="Follow this link to browse the Composer project on GitHub (external link)">GitHub</a>
-        </p>
+    </section>
+
+    <article class="card-grid">
+        <a class="card"
+           href="/doc/"
+           title="View the Composer documentation"
+           aria-label="View the Composer documentation"><strong>Documentation</strong>
+            <span>The book, in-depth articles and FAQs</span></a>
+        <a class="card"
+           href="https://packagist.org/"
+           title="Browse Composer packages on packagist.org (external link)"
+           aria-label="Follow this link to browse Composer packages on packagist.org (external link)"><strong>Browse Packages</strong>
+            <span>Find libraries on Packagist.org, the main Composer repository</span></a>
+        <a class="card"
+           href="https://github.com/composer/composer/issues"
+           title="View current issues on GitHub (external link)"
+           aria-label="Follow this link to view the current issues on GitHub (external link)"><strong>Issues</strong>
+            <span>Report a bug or follow what is being worked on</span></a>
+        <a class="card"
+           href="https://github.com/composer/composer"
+           title="Browse project on GitHub (external link)"
+           aria-label="Follow this link to browse the Composer project on GitHub (external link)"><strong>GitHub</strong>
+            <span>Browse the source and contribute</span></a>
     </article>
 
                 </div>
@@ -93,6 +124,6 @@
             </footer>
         </div>
 
-        <script src="/build/app.js?v=3"></script>
+        <script src="/build/app.js?v=4"></script>
     </body>
 </html>
