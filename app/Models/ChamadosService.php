@@ -4,26 +4,12 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use DateTimeImmutable;
-use DateTimeInterface;
-use InvalidArgumentException;
+// classes importadas
+use DateTimeImmutable; //data e hora, devolve uma nova data
+use DateTimeInterface; // para aceitar qq um dos 2: datatime ou datatimeimmutable
+use InvalidArgumentException; //qndo um argumento é invalido, usado em : prazodeatendimento(prioridade invalida); proximadata(frequencia <1) e etc
 
-/**
- * Lógica do módulo CHAMADOS (solicitações, prioridade e manutenção preventiva).
- *
- * Este arquivo NÃO acessa banco, Model, Request nem Controller.
- * Recebe arrays/datas e devolve arrays/datas. Depois ligamos ao resto do projeto.
- *
- * Destino sugerido no projeto: app/Services/ChamadoService.php
- *
- * Baseado no ER:
- *  - Status_prioridade (Baixa, Média, Alta, Crítica + tempo_limite_atendimento)
- *  - Status_agendamento (Agendado, Realizado, Atrasado, Cancelado)
- *  - Cronograma_preventiva (idMaquina, frequencia_dias, proxima_data, descricao_atividade, data_inicio, data_fim)
- *  - Agenda_preventiva (liga cronograma a status_agendamento)
- *  - Lista_manutencao (checklist por tipo de manutenção)
- *  - Tipo_manutencao (Preventiva, Corretiva, Preditiva)
- */
+
 final class ChamadoService
 {
     /** Prazo padrão de atendimento (horas) por prioridade. Depois vem de status_prioridade.tempo_limite_atendimento. */
