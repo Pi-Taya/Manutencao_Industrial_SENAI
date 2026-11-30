@@ -232,26 +232,28 @@ final class ChamadoService // final impede que outras classemherdem ela,pra lóg
     // 4. GERAÇÃO AUTOMÁTICA DE ORDEM DE SERVIÇO
     // ------------------------------------------------------------------
 
-    /** Filtra os cronogramas que já chegaram na data (proxima_data <= hoje). */
+    //função que separa, de uma lista de cronogramas, apenas os que já venceram
+    // cronogramas = lista de cronogramas, cada um com proxima_data
     public function cronogramasVencidos(array $cronogramas, DateTimeInterface $hoje): array
     {
         $hoje = $this->dia($hoje);
+        //Zerar a hora de hoje: Converte para DateTimeImmutable às 00:00, para comparar só por dia
 
+
+        //filtrar : mantém apenas os itens para os quais a função devolve true
+        //é uma arrow function (fn), que enxerga $hoje e $this automaticamente, sem precisar de use
         return array_values(array_filter(
             $cronogramas,
             fn(array $c) => !empty($c['proxima_data']) && $this->dia($c['proxima_data']) <= $hoje
         ));
+
+        //condições: !empty(...): ignora cronogramas sem proxima_data (por exemplo, planos encerrados, onde ela vira null)
+        // <= $hoje: vencido se a data é hoje ou anterior. O <= inclui o dia de hoje
+        //O array_filter preserva as chaves originais (pode sobrar [0, 3, 5]). O array_values renumera para [0, 1, 2], deixando a lista limpa
     }
 
-    /**
-     * Gera os dados da Ordem de Serviço preventiva e já calcula a próxima data do cronograma.
-     * Retorna null se o cronograma ainda não venceu.
-     *
-     * Retorno:
-     *  - 'ordem'      => dados para criar a OrdemServico
-     *  - 'cronograma' => cronograma com proxima_data atualizada (null = plano encerrado)
-     *  - 'agenda'     => registro para Agenda_preventiva
-     */
+    // Gera os dados da Ordem de Serviço preventiva e já calcula a próxima data do cronograma- Retorna null se o cronograma ainda não venceu.
+    
     public function gerarOrdemServico(
         array $cronograma,
         DateTimeInterface $hoje,
@@ -263,8 +265,11 @@ final class ChamadoService // final impede que outras classemherdem ela,pra lóg
         if ($prevista > $hoje) {
             return null;
         }
-
+        //prevista= a a data em que a manutenção deveria acontecer. Será usada depois no registro da agend
+//Se a data prevista é futura, não há OS a gerar e a função retorna null. Se for hoje ou anterior, segue adiante
         $fim = !empty($cronograma['data_fim']) ? $this->data($cronograma['data_fim']) : null;
+//Operador ternário: se existe data_fim, converte para data; senão, null (plano sem fim). Esse valor vai para proximaData mais adiante
+
 
         // Avança mantendo o ritmo do plano até cair numa data futura
         // (evita gerar várias OS de uma vez se o sistema ficou parado).
@@ -291,6 +296,8 @@ final class ChamadoService // final impede que outras classemherdem ela,pra lóg
                 'data_prevista' => $prevista->format('Y-m-d'),
             ],
         ];
+        //Exemplo (hoje = 30/11, prevista = 10/11, frequência 7):
+       //10/11 → 17/11 → 24/11 → 01/12 (futura, para)
     }
 
     // ------------------------------------------------------------------
