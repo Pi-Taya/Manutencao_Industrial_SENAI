@@ -8,7 +8,7 @@
     <div class="pitaya-title-banner text-uppercase">
         Cadastro de Peças
     </div>
-
+<!--________________________________________________________________________________________________________________________________________________________________-->
     <!-- Linha com a aba à esquerda e botão "VOLTAR PARA A LISTA" à direita -->
     <div class="d-flex justify-content-between align-items-end flex-wrap gap-2">
         <div class="pitaya-form-tab">
@@ -22,7 +22,7 @@
 
     <form action="{{ route('pecas.store') }}" method="POST">
         @csrf
-
+<!--________________________________________________________________________________________________________________________________________________________________-->
         <!-- Card bege/cinza do formulário -->
         <div class="pitaya-form-card">
             <div class="row g-3">
@@ -80,7 +80,7 @@
                 </div>
             </div>
         </div>
-
+<!--________________________________________________________________________________________________________________________________________________________________-->
         <!-- Botões inferiores e linha amarela -->
         <div class="pitaya-form-actions">
             <a href="{{ route('pecas.index') }}" class="btn-pitaya-cancel">Cancelar</a>

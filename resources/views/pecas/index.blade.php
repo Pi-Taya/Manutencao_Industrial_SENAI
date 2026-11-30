@@ -2,7 +2,7 @@
 
 @section('content')
 <link rel="stylesheet" href="{{ asset('css/pecas.css') }}">
-
+<!--________________________________________________________________________________________________________________________________________________________________-->
 <div class="container py-3">
     <div class="pitaya-title-banner">
         Controle de Peças e Almoxarifado
