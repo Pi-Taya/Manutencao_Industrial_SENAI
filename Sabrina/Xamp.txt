@@ -12,6 +12,7 @@ C:\xampp\php\php.exe composer.phar install
 
 Como o projeto foi baixado recentemente, verifique na lista de arquivos à esquerda do VS Code se existe um arquivo chamado .env (e não apenas .env.example). Se não existir, rode:
 powershell
+
 copy .env.example .env
 C:\xampp\php\php.exe artisan key:generate
 
