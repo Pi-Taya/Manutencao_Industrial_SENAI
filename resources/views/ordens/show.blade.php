@@ -1,55 +1,63 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-    <meta charset="UTF-8">
-    <title>Ordem de Serviço #{{ $ordem->id_ordem_servico }}</title>
-</head>
-<body>
+@extends('layouts.app')
+
+@section('title', 'OS #' . $ordem->id_ordem_servico . ' - PITAYA Control')
+
+@section('content')
     @php
         $usuarioLogado = Auth::user();
         $perfilUsuario = $usuarioLogado->perfil->tipo_perfil ?? '';
-        $isGestorOuAdmin = in_array($perfilUsuario, ['Gestor', 'Administrador']);
+        $isGestor = $perfilUsuario === 'Gestor';
         $isTecnicoAlocado = $ordem->tecnicos->contains('id_usuario', $usuarioLogado->id_usuario);
         $osConcluida = ($ordem->status === 'Concluída');
-        $podeExecutarOs = !$osConcluida && ($isGestorOuAdmin || $isTecnicoAlocado);
+        $podeExecutarOs = !$osConcluida && ($isGestor || ($perfilUsuario === 'Técnico' && $isTecnicoAlocado));
     @endphp
 
-    <h1>Ordem de Serviço #{{ $ordem->id_ordem_servico }}</h1>
-    <p><a href="{{ route('ordens.index') }}">Voltar para a Lista</a> | <a href="{{ route('dashboard') }}">Dashboard</a></p>
+    <header class="page-header">
+        <h1>Ordem de Serviço #{{ $ordem->id_ordem_servico }}</h1>
+        <a class="btn-secondary" href="{{ route('ordens.index') }}">Voltar para a lista</a>
+    </header>
 
     @if($osConcluida)
-        <p><strong>Esta Ordem de Serviço está CONCLUÍDA e bloqueada para alterações.</strong></p>
+        <p class="alert alert-warning"><strong>Esta Ordem de Serviço está CONCLUÍDA e bloqueada para alterações.</strong></p>
     @endif
 
     @if(session('success'))
-        <p><strong>[Sucesso]: {{ session('success') }}</strong></p>
+        <p class="alert alert-success"><strong>{{ session('success') }}</strong></p>
     @endif
 
     @if(session('error'))
-        <p><strong>[Atenção]: {{ session('error') }}</strong></p>
+        <p class="alert alert-danger"><strong>{{ session('error') }}</strong></p>
     @endif
 
     @if($errors->any())
+        <div class="alert alert-danger">
         <ul>
             @foreach($errors->all() as $erro)
                 <li><strong>[Erro]:</strong> {{ $erro }}</li>
             @endforeach
         </ul>
+        </div>
     @endif
 
-    <hr>
-
+    <section class="card details-card">
     <h2>Status e Situação</h2>
-    <ul>
+    <ul class="detail-list">
         <li><strong>Status Atual:</strong> {{ $ordem->status }}</li>
         <li><strong>Parou Produção:</strong> {{ $ordem->parou_producao ? 'SIM (Máquina Parada)' : 'NÃO' }}</li>
         <li><strong>Prioridade:</strong> {{ $ordem->prioridade->nome_prioridade ?? 'N/A' }}</li>
         <li><strong>Tipo de Manutenção:</strong> {{ $ordem->tipoManutencao->nome_manutencao ?? 'N/A' }}</li>
+        @if($ordem->id_chamado)
+            <li><strong>Chamado relacionado:</strong> #{{ $ordem->id_chamado }}</li>
+        @endif
+        <li><strong>Data programada:</strong> {{ $ordem->data_programada ? $ordem->data_programada->format('d/m/Y H:i') : 'Não programada' }}</li>
+        @if($ordem->observacoes_pcm)
+            <li><strong>Observações do PCM:</strong> {{ $ordem->observacoes_pcm }}</li>
+        @endif
     </ul>
 
     <!-- Formulário de Alteração de Status -->
     @if($podeExecutarOs)
-        <form action="{{ route('ordens.status', $ordem->id_ordem_servico) }}" method="POST">
+        <form action="{{ route('ordens.status', $ordem->id_ordem_servico) }}" method="POST" class="card form-card action-form">
             @csrf
             @method('PATCH')
             <label for="status"><strong>Alterar Status da OS:</strong></label>
@@ -63,16 +71,16 @@
     @elseif(!$osConcluida)
         <p><em>Somente técnicos alocados nesta OS ou gestores podem alterar o status.</em></p>
     @endif
+    </section>
 
-    <hr>
-
+    <section class="card details-card">
     <h2>Dados do Equipamento e Tempos</h2>
-    <ul>
+    <ul class="detail-list">
         <li><strong>Máquina:</strong> {{ $ordem->maquina->nome_maquina ?? 'N/A' }} (TAG: {{ $ordem->maquina->codigo_tag ?? 'N/A' }})</li>
         <li><strong>Setor:</strong> {{ $ordem->maquina->setor->nome_setor ?? 'N/A' }}</li>
         <li><strong>Solicitante:</strong> {{ $ordem->solicitante->nome_usuario ?? 'N/A' }}</li>
-        <li><strong>Data/Hora Abertura:</strong> {{ $ordem->data_abertura->format('d/m/Y H:i') }}</li>
-        <li><strong>Previsão Limite (SLA):</strong> {{ $ordem->data_previsao->format('d/m/Y H:i') }}</li>
+        <li><strong>Data/Hora Abertura:</strong> {{ $ordem->data_abertura?->format('d/m/Y H:i') ?? 'N/A' }}</li>
+        <li><strong>Previsão Limite (SLA):</strong> {{ $ordem->data_previsao?->format('d/m/Y H:i') ?? 'N/A' }}</li>
         <li><strong>Início Atendimento:</strong> {{ $ordem->data_inicio_atendimento ? $ordem->data_inicio_atendimento->format('d/m/Y H:i') : 'Não iniciado' }}</li>
         <li><strong>Data Fechamento:</strong> {{ $ordem->data_fechamento ? $ordem->data_fechamento->format('d/m/Y H:i') : 'Em aberto' }}</li>
         @if(!is_null($ordem->tempo_parada_minutos))
@@ -82,12 +90,12 @@
 
     <h3>Descrição da Falha</h3>
     <p>{{ $ordem->descricao_falha }}</p>
+    </section>
 
-    <hr>
-
+    <section class="card details-card">
     <h2>Técnicos Alocados</h2>
     @if($ordem->tecnicos->count() > 0)
-        <ul>
+        <ul class="detail-list">
             @foreach($ordem->tecnicos as $tecnico)
                 <li>{{ $tecnico->nome_usuario }} - Especialidade: {{ $tecnico->especialidade ?? 'Geral' }} ({{ $tecnico->turno->nome_turno ?? 'Sem turno' }})</li>
             @endforeach
@@ -97,8 +105,8 @@
     @endif
 
     <!-- Formulário para alocar técnicos -->
-    @if(!$osConcluida && $isGestorOuAdmin)
-        <form action="{{ route('ordens.alocar', $ordem->id_ordem_servico) }}" method="POST">
+    @if(!$osConcluida && $isGestor)
+        <form action="{{ route('ordens.alocar', $ordem->id_ordem_servico) }}" method="POST" class="card form-card action-form">
             @csrf
             <p><strong>Selecionar Técnicos Responsáveis:</strong></p>
             @forelse($tecnicosDisponiveis as $tec)
@@ -116,14 +124,14 @@
             <button type="submit">Salvar Alocação de Técnicos</button>
         </form>
     @endif
+    </section>
 
-    <hr>
-
+    <section class="card details-card">
     <h2>Parecer Técnico (Laudo)</h2>
 
     @if($ordem->parecer)
-        <ul>
-            <li><strong>Registrado em:</strong> {{ $ordem->parecer->data_registro->format('d/m/Y H:i') }}</li>
+        <ul class="detail-list">
+            <li><strong>Registrado em:</strong> {{ $ordem->parecer->data_registro?->format('d/m/Y H:i') ?? 'N/A' }}</li>
             <li><strong>Perfil Responsável:</strong> {{ $ordem->parecer->perfil->tipo_perfil ?? 'N/A' }}</li>
             <li><strong>Condição Pós-Reparo:</strong> <strong>{{ $ordem->parecer->condicao_pos_reparo }}</strong></li>
             <li><strong>Laudo Técnico:</strong> {{ $ordem->parecer->descricao_laudo }}</li>
@@ -134,10 +142,10 @@
 
     <!-- Formulário de Parecer Técnico -->
     @if($podeExecutarOs)
-        <form action="{{ route('ordens.parecer', $ordem->id_ordem_servico) }}" method="POST">
+        <form action="{{ route('ordens.parecer', $ordem->id_ordem_servico) }}" method="POST" class="card form-card action-form">
             @csrf
-            <div>
-                <label for="condicao_pos_reparo"><strong>Condição Pós-Reparo *:</strong></label><br>
+            <div class="form-field">
+                <label for="condicao_pos_reparo"><strong>Condição Pós-Reparo *:</strong></label>
                 <select name="condicao_pos_reparo" id="condicao_pos_reparo" required>
                     <option value="">Selecione a condição...</option>
                     @foreach([
@@ -152,16 +160,12 @@
                     @endforeach
                 </select>
             </div>
-            <br>
-            <div>
-                <label for="descricao_laudo"><strong>Descrição do Laudo / Serviço Executado *:</strong></label><br>
+            <div class="form-field">
+                <label for="descricao_laudo"><strong>Descrição do Laudo / Serviço Executado *:</strong></label>
                 <textarea name="descricao_laudo" id="descricao_laudo" rows="4" cols="60" required placeholder="Descreva a causa raiz encontrada, o serviço realizado e observações técnicas...">{{ old('descricao_laudo', $ordem->parecer->descricao_laudo ?? '') }}</textarea>
             </div>
-            <br>
             <button type="submit">{{ $ordem->parecer ? 'Atualizar Parecer Técnico' : 'Salvar Parecer Técnico' }}</button>
         </form>
     @endif
-
-    <hr>
-</body>
-</html>
+    </section>
+@endsection

@@ -1,15 +1,20 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-    <meta charset="UTF-8">
-    <title>Detalhes da Máquina</title>
-</head>
-<body>
-    <h1>Detalhes da Máquina: {{ $maquina->nome_maquina }}</h1>
-    <a href="{{ route('maquinas.index') }}">Voltar à Lista</a> | 
-    <a href="{{ route('maquinas.edit', $maquina->id_maquina) }}">Editar</a>
+@extends('layouts.app')
 
-    <table border="1" cellpadding="8" style="margin-top: 15px; border-collapse: collapse;">
+@section('title', 'Detalhes da máquina - PITAYA Control')
+
+@section('content')
+    <header class="page-header">
+        <h1>Detalhes da Máquina: {{ $maquina->nome_maquina }}</h1>
+        <div class="details-actions">
+            <a class="btn-secondary" href="{{ route('maquinas.index') }}">Voltar à Lista</a>
+    @if(in_array(auth()->user()->perfil->tipo_perfil ?? '', ['Gestor', 'Administrador']))
+            <a class="button" href="{{ route('maquinas.edit', $maquina->id_maquina) }}">Editar</a>
+    @endif
+        </div>
+    </header>
+
+    <div class="table-wrap card details-card">
+    <table class="data-table">
         <tr>
             <th>Código TAG:</th>
             <td>{{ $maquina->codigo_tag }}</td>
@@ -32,12 +37,16 @@
         </tr>
         <tr>
             <th>Data de Aquisição:</th>
-            <td>{{ \Carbon\Carbon::parse($maquina->data_aquisicao)->format('d/m/Y') }}</td>
+            <td>{{ $maquina->data_aquisicao?->format('d/m/Y') ?? 'N/A' }}</td>
         </tr>
         <tr>
             <th>Status:</th>
-            <td>{{ $maquina->statusMaquina->estado_da_maquina ?? 'N/A' }}</td>
+            <td><span class="badge">{{ $maquina->statusMaquina->estado_da_maquina ?? 'N/A' }}</span></td>
+        </tr>
+        <tr>
+            <th>Criticidade:</th>
+            <td><span class="badge badge-criticidade-{{ $maquina->criticidade }}">{{ $maquina->criticidade }} — {{ [1 => 'Muito Baixa', 2 => 'Baixa', 3 => 'Moderada', 4 => 'Alta', 5 => 'Crítica'][$maquina->criticidade] ?? 'N/A' }}</span></td>
         </tr>
     </table>
-</body>
-</html>
+    </div>
+@endsection

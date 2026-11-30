@@ -1,54 +1,39 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-    <meta charset="UTF-8">
-    <title>Lista de Setores</title>
-</head>
-<body>
-    <h1>Setores Fabris</h1>
-    <a href="{{ route('setores.create') }}">+ Cadastrar Novo Setor</a> | 
-    <a href="{{ route('dashboard') }}">Voltar ao Dashboard</a>
+@extends('layouts.app')
 
-    @if(session('success'))
-        <p style="color: green;">{{ session('success') }}</p>
-    @endif
+@section('title', 'Setores - PITAYA Control')
 
-    @if(session('error'))
-        <p style="color: red;">{{ session('error') }}</p>
-    @endif
+@section('content')
+    <header class="page-header">
+        <h1>Setores Fabris</h1>
+        <div class="page-actions"><a class="button" href="{{ route('setores.create') }}">Cadastrar novo setor</a></div>
+    </header>
 
-    <table border="1" cellpadding="8" style="margin-top: 15px; border-collapse: collapse;">
-        <thead>
-            <tr>
-                <th>ID</th>
-                <th>Nome do Setor</th>
-                <th>Descrição</th>
-                <th>Ações</th>
-            </tr>
-        </thead>
-        <tbody>
-            @forelse($setores as $setor)
-                <tr>
-                    <td>{{ $setor->id_setor }}</td>
-                    <td>{{ $setor->nome_setor }}</td>
-                    <td>{{ $setor->descricao ?? 'Sem descrição' }}</td>
-                    <td>
-                        <a href="{{ route('setores.edit', $setor->id_setor) }}">Editar</a> | 
-                        <form action="{{ route('setores.destroy', $setor->id_setor) }}" method="POST" style="display:inline;" onsubmit="return confirm('Tem certeza que deseja excluir este setor?');">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit" style="color: red; background: none; border: none; cursor: pointer; text-decoration: underline;">Excluir</button>
-                        </form>
-                    </td>
-                </tr>
-            @empty
-                <tr>
-                    <td colspan="4">Nenhum setor cadastrado até o momento.</td>
-                </tr>
-            @endforelse
-        </tbody>
-    </table>
+    @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
+    @if(session('error'))<div class="alert alert-danger">{{ session('error') }}</div>@endif
 
-    {{ $setores->links() }}
-</body>
-</html>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>ID</th><th>Nome do setor</th><th>Descrição</th><th>Ações</th></tr></thead>
+            <tbody>
+                @forelse($setores as $setor)
+                    <tr>
+                        <td>{{ $setor->id_setor }}</td>
+                        <td>{{ $setor->nome_setor }}</td>
+                        <td>{{ $setor->descricao ?? 'Sem descrição' }}</td>
+                        <td>
+                            <a class="table-link" href="{{ route('setores.edit', $setor->id_setor) }}">Editar</a>
+                            <form action="{{ route('setores.destroy', $setor->id_setor) }}" method="POST" class="inline-form" onsubmit="return confirm('Tem certeza que deseja excluir este setor?');">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="btn-danger">Excluir</button>
+                            </form>
+                        </td>
+                    </tr>
+                @empty
+                    <tr><td class="empty-state" colspan="4">Nenhum setor cadastrado.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+    <div class="pagination-wrap">{{ $setores->links() }}</div>
+@endsection

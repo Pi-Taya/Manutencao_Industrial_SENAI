@@ -1,27 +1,23 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-    <meta charset="UTF-8">
-    <title>Lista de Máquinas</title>
-</head>
-<body>
-    <h1>Máquinas Cadastradas</h1>
+@extends('layouts.app')
 
-    <p>
+@section('title', 'Máquinas - PITAYA Control')
+
+@section('content')
+    <header class="page-header">
+        <h1>Máquinas Cadastradas</h1>
+        <div class="page-actions">
         @if(in_array(auth()->user()->perfil->tipo_perfil ?? '', ['Gestor', 'Administrador']))
-            <a href="{{ route('maquinas.create') }}">+ Cadastrar Nova Máquina</a> | 
+            <a class="button" href="{{ route('maquinas.create') }}">+ Cadastrar Nova Máquina</a>
         @endif
-        <a href="{{ route('dashboard') }}">Voltar ao Dashboard</a>
-    </p>
+        <a class="btn-secondary" href="{{ route('dashboard') }}">Voltar ao Dashboard</a>
+        </div>
+    </header>
 
-    @if(session('success'))
-        <p style="color: green;">{{ session('success') }}</p>
-    @endif
-    @if(session('error'))
-        <p style="color: red;">{{ session('error') }}</p>
-    @endif
+    @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
+    @if(session('error'))<div class="alert alert-danger">{{ session('error') }}</div>@endif
 
-    <table border="1" cellpadding="8" style="margin-top: 15px; border-collapse: collapse;">
+    <div class="table-wrap">
+    <table class="data-table">
         <thead>
             <tr>
                 <th>Código (TAG)</th>
@@ -30,6 +26,7 @@
                 <th>Setor</th>
                 <th>Fabricante</th>
                 <th>Data de Aquisição</th>
+                <th>Criticidade</th>
                 <th>Status</th>
                 <th>Ações</th>
             </tr>
@@ -42,31 +39,34 @@
                     <td>{{ $maquina->modelo->nome_modelo ?? 'N/A' }}</td>
                     <td>{{ $maquina->setor->nome_setor ?? 'N/A' }}</td>
                     <td>{{ $maquina->fabricante->nome_fabricante ?? 'N/A' }}</td>
-                    <td>{{ \Carbon\Carbon::parse($maquina->data_aquisicao)->format('d/m/Y') }}</td>
-                    <td>{{ $maquina->statusMaquina->estado_da_maquina ?? 'N/A' }}</td>
+                    <td>{{ $maquina->data_aquisicao?->format('d/m/Y') ?? 'N/A' }}</td>
                     <td>
-                        <a href="{{ route('maquinas.show', $maquina->id_maquina) }}">Visualizar</a>
+                        <span class="badge badge-criticidade-{{ $maquina->criticidade }}">{{ $maquina->criticidade }} — {{ [1 => 'Muito Baixa', 2 => 'Baixa', 3 => 'Moderada', 4 => 'Alta', 5 => 'Crítica'][$maquina->criticidade] ?? 'N/A' }}</span>
+                    </td>
+                    <td><span class="badge">{{ $maquina->statusMaquina->estado_da_maquina ?? 'N/A' }}</span></td>
+                    <td>
+                        <a class="table-link" href="{{ route('maquinas.show', $maquina->id_maquina) }}">Visualizar</a>
 
                         @if(in_array(auth()->user()->perfil->tipo_perfil ?? '', ['Gestor', 'Administrador']))
-                            | <a href="{{ route('maquinas.edit', $maquina->id_maquina) }}">Editar</a> | 
-                            <form action="{{ route('maquinas.destroy', $maquina->id_maquina) }}" method="POST" style="display:inline;" onsubmit="return confirm('Tem certeza que deseja excluir esta máquina?');">
+                            <a class="table-link" href="{{ route('maquinas.edit', $maquina->id_maquina) }}">Editar</a>
+                            <form action="{{ route('maquinas.destroy', $maquina->id_maquina) }}" method="POST" class="inline-form" onsubmit="return confirm('Tem certeza que deseja excluir esta máquina?');">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" style="color: red; background: none; border: none; cursor: pointer; text-decoration: underline;">Excluir</button>
+                                <button type="submit" class="btn-danger">Excluir</button>
                             </form>
                         @endif
                     </td>
                 </tr>
             @empty
                 <tr>
-                    <td colspan="8">Nenhuma máquina cadastrada até o momento.</td>
+                    <td colspan="9">Nenhuma máquina cadastrada até o momento.</td>
                 </tr>
             @endforelse
         </tbody>
     </table>
+    </div>
 
-    <div style="margin-top: 15px;">
+    <div class="pagination-wrap">
         {{ $maquinas->links() }}
     </div>
-</body>
-</html>
+@endsection

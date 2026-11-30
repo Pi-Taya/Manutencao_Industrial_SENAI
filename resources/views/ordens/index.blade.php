@@ -1,49 +1,51 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-    <meta charset="UTF-8">
-    <title>Painel de Ordens de Serviço</title>
-</head>
-<body>
-    <h1>Painel de Ordens de Serviço</h1>
-    <p>
-        <a href="{{ route('dashboard') }}">Voltar ao Dashboard</a> | 
-        <a href="{{ route('ordens.create') }}"><strong>+ Nova Ordem de Serviço</strong></a>
-    </p>
+@extends('layouts.app')
+
+@section('title', 'Ordens de Serviço - PITAYA Control')
+
+@section('content')
+    <header class="page-header">
+        <h1>Painel de Ordens de Serviço</h1>
+        <div class="page-actions">
+            <a class="button" href="{{ route('ordens.create') }}">Nova Ordem de Serviço</a>
+        </div>
+    </header>
 
     @if(session('success'))
-        <p><strong>[Sucesso]: {{ session('success') }}</strong></p>
+        <div class="alert alert-success">{{ session('success') }}</div>
+    @endif
+    @if(session('error'))
+        <div class="alert alert-danger">{{ session('error') }}</div>
     @endif
 
-    <hr>
-
-    <!-- Filtros de Busca -->
-    <form action="{{ route('ordens.index') }}" method="GET">
-        <label for="status">Status:</label>
-        <select name="status" id="status">
-            <option value="">Todos</option>
-            @foreach(['Aberta', 'Aguardando Aprovação', 'Em Andamento', 'Aguardando Peça', 'Aguardando Validação', 'Concluída', 'Cancelada'] as $st)
-                <option value="{{ $st }}" {{ request('status') == $st ? 'selected' : '' }}>{{ $st }}</option>
-            @endforeach
-        </select>
-
-        <label for="id_status_prioridade">Prioridade:</label>
-        <select name="id_status_prioridade" id="id_status_prioridade">
-            <option value="">Todas</option>
-            @foreach($prioridades as $prio)
-                <option value="{{ $prio->id_status_prioridade }}" {{ request('id_status_prioridade') == $prio->id_status_prioridade ? 'selected' : '' }}>
-                    {{ $prio->nome_prioridade }}
-                </option>
-            @endforeach
-        </select>
-
-        <button type="submit">Filtrar</button>
-        <a href="{{ route('ordens.index') }}">Limpar</a>
+    <form action="{{ route('ordens.index') }}" method="GET" class="card filter-card">
+        <div class="form-grid">
+            <div class="form-field">
+                <label for="status">Status</label>
+                <select name="status" id="status">
+                    <option value="">Todos</option>
+                    @foreach(['Aberta', 'Aguardando Aprovação', 'Em Andamento', 'Aguardando Peça', 'Aguardando Validação', 'Concluída', 'Cancelada'] as $st)
+                        <option value="{{ $st }}" {{ request('status') == $st ? 'selected' : '' }}>{{ $st }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="form-field">
+                <label for="id_status_prioridade">Prioridade</label>
+                <select name="id_status_prioridade" id="id_status_prioridade">
+                    <option value="">Todas</option>
+                    @foreach($prioridades as $prio)
+                        <option value="{{ $prio->id_status_prioridade }}" {{ request('id_status_prioridade') == $prio->id_status_prioridade ? 'selected' : '' }}>{{ $prio->nome_prioridade }}</option>
+                    @endforeach
+                </select>
+            </div>
+        </div>
+        <div class="form-actions">
+            <button type="submit">Filtrar</button>
+            <a class="button button-filter-clear" href="{{ route('ordens.index') }}">Limpar</a>
+        </div>
     </form>
 
-    <hr>
-
-    <table border="1" cellpadding="6" cellspacing="0">
+    <div class="table-wrap">
+    <table class="data-table">
         <thead>
             <tr>
                 <th># OS</th>
@@ -63,7 +65,7 @@
                     <td><strong>#{{ $os->id_ordem_servico }}</strong></td>
                     <td>{{ $os->maquina->nome_maquina ?? 'N/A' }}</td>
                     <td>{{ $os->tipoManutencao->nome_manutencao ?? 'N/A' }}</td>
-                    <td>{{ $os->prioridade->nome_prioridade ?? 'Padrão' }}</td>
+                    <td><span class="badge {{ ($os->prioridade->nome_prioridade ?? '') === 'Crítica' ? 'badge-critical' : '' }}">{{ $os->prioridade->nome_prioridade ?? 'Padrão' }}</span></td>
                     <td>{{ $os->solicitante->nome_usuario ?? 'Sistema' }}</td>
                     <td>
                         @if($os->tecnicos->count() > 0)
@@ -73,27 +75,24 @@
                         @endif
                     </td>
                     <td>
-                        {{ $os->status }}
+                        <span class="badge badge-warning">{{ $os->status }}</span>
                         @if($os->parou_producao)
-                            <strong>[PARADA]</strong>
+                            <span class="badge badge-danger">Parada</span>
                         @endif
                     </td>
-                    <td>{{ $os->data_abertura->format('d/m/Y H:i') }}</td>
+                    <td>{{ $os->data_abertura?->format('d/m/Y H:i') ?? 'N/A' }}</td>
                     <td>
-                        <a href="{{ route('ordens.show', $os->id_ordem_servico) }}">Ver Detalhes / Gerenciar</a>
+                        <a class="table-link" href="{{ route('ordens.show', $os->id_ordem_servico) }}">Ver detalhes / gerenciar</a>
                     </td>
                 </tr>
             @empty
                 <tr>
-                    <td colspan="9">Nenhuma Ordem de Serviço registrada no momento.</td>
+                    <td class="empty-state" colspan="9">Nenhuma Ordem de Serviço registrada no momento.</td>
                 </tr>
             @endforelse
         </tbody>
     </table>
-
-    <br>
-    <div>
-        {{ $ordens->links() }}
     </div>
-</body>
-</html>
+
+    <div class="pagination-wrap">{{ $ordens->links() }}</div>
+@endsection
