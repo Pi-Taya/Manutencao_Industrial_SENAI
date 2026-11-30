@@ -148,23 +148,25 @@ final class ChamadoService // final impede que outras classemherdem ela,pra lóg
     }
 
     /**
-     * Lista todas as datas previstas do cronograma entre data_inicio e $ate.
+     * Lista todas as datas previstas do cronograma entre data_inicio e data limite = $ate.
      * Útil para montar a agenda (Agenda_preventiva) e o calendário.
      *
      * @return DateTimeImmutable[]
      */
-    public function ocorrencias(array $cronograma, DateTimeInterface $ate, int $limite = 366): array
+    public function ocorrencias(array $cronograma, DateTimeInterface $ate, int $limite = 200): array // limite de 200 datas geradas
+    /** array $cronograma: precisa de frequencia_dias, data_inicio e, opcionalmente, data_fim. */
+    
     {
-        $frequencia = (int) $cronograma['frequencia_dias'];
-        $fim        = !empty($cronograma['data_fim']) ? $this->data($cronograma['data_fim']) : null;
-        $ate        = $this->dia($ate);
-        $atual      = $this->dia($cronograma['data_inicio']);
+        $frequencia = (int) $cronograma['frequencia_dias']; //vira inteiro
+        $fim        = !empty($cronograma['data_fim']) ? $this->data($cronograma['data_fim']) : null; //é a data final do plano, ou null se não houver (operador ternário)
+        $ate        = $this->dia($ate); //são zerados para 00:00, comparando só por dia
+        $atual      = $this->dia($cronograma['data_inicio']); //são zerados para 00:00, comparando só por dia
         $datas      = [];
 
-        while ($atual <= $ate && count($datas) < $limite) {
-            $datas[] = $atual;
-            $atual = $this->proximaData($atual, $frequencia, $fim);
-            if ($atual === null) {
+        while ($atual <= $ate && count($datas) < $limite) { // a cada volta, continua só se a data atual n passou do limite
+            $datas[] = $atual; // guarda a data na lista
+            $atual = $this->proximaData($atual, $frequencia, $fim); // calcula a próxima
+            if ($atual === null) { // se vier null o break encerra
                 break;
             }
         }
