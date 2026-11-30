@@ -58,16 +58,8 @@
                     <input type="number" name="ponto_pedido" class="form-control" value="0" min="0" required>
                 </div>
 
-                <div class="col-md-4">
-                    <label class="form-label">Criticidade (XYZ) <span class="pitaya-required">*</span></label>
-                    <select name="criticidade" class="form-select" required>
-                        <option value="X">Classe X - Alta (Crítica)</option>
-                        <option value="Y" selected>Classe Y - Média</option>
-                        <option value="Z">Classe Z - Baixa</option>
-                    </select>
-                </div>
 
-                <div class="col-md-8">
+                <div class="col-md-12"><!--Local(coluna) onde vai ficar o form -->
                     <label class="form-label">Localização Física / Armazenamento</label>
                     <input type="text" name="localizacao" class="form-control pitaya-input-tall" placeholder="Ex: Corredor B - Prat. 03 - Gav. 12 (Local seco)" maxlength="80">
                 </div>

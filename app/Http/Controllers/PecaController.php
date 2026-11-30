@@ -26,7 +26,7 @@ class PecaController extends Controller
             'nome_peca' => 'required|string|max:100',
             'unidade_medida' => 'required|in:UN,KG,L,M,CX,PCT',
             'quantidade_estoque' => 'required|integer|min:0',
-            'criticidade' => 'required|in:X,Y,Z',
+           // 'criticidade' => 'required|in:X,Y,Z',
             'ponto_pedido' => 'required|integer|min:0',
             'localizacao' => 'nullable|string|max:80',
         ]);
@@ -46,7 +46,7 @@ class PecaController extends Controller
             : ($peca->quantidade_estoque <= $request->ponto_pedido ? 'Comprar (Abaixo PP)' : 'Normal');
 
         // Monta a ficha resumida para salvar em 'status_pecas' (limite de 200 caracteres)
-        $descricao = "Crit: {$request->criticidade} | PP: {$request->ponto_pedido} | {$situacao}";
+        $descricao = "PP: {$request->ponto_pedido} | {$situacao}";
         if ($request->filled('localizacao')) {
             $descricao .= " | Loc: {$request->localizacao}";
         }
