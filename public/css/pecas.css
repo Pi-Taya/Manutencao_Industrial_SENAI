@@ -293,3 +293,43 @@ body {
     color: #1e2229;
     transform: translateY(-1px);
 }
+
+
+/* =========================================================
+   HISTÓRICO DE STATUS NA TELA DE EDIÇÃO
+   ========================================================= */
+   .pitaya-history-card {
+    background-color: #252930;
+    border-radius: 16px;
+    padding: 20px 24px;
+    margin-top: 28px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    color: #e2e8f0;
+}
+
+.pitaya-history-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.pitaya-history-item {
+    background-color: #2e333b;
+    border: 1px solid #3a404a;
+    border-left: 3px solid #ffca28;
+    border-radius: 6px;
+    padding: 10px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.88rem;
+}
+
+.pitaya-history-date {
+    color: #a0aec0;
+    font-size: 0.8rem;
+}
+
