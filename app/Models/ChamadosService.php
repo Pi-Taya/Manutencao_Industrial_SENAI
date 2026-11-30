@@ -79,10 +79,11 @@ final class ChamadoService // final impede que outras classemherdem ela,pra lóg
 
         return $this->data($abertura)->modify("+{$horas} hours"); 
         /**  calculo: data() converte a abertura para DateTimeImmutable. 
-         * Depois modify("+24 hours"), por exemplo, devolve uma nova data 24 horas à frente, sem alterar a original. **/
+         * Depois modify("+24 hours"), por exemplo, devolve uma nova data 24 horas à frente, sem alterar a original. 
+         * ex: Abertura 30/11 às 10:00, "Crítica" → prazo 30/11 às 14:00 / 0 ou negativo não é validado: 0 gera prazo igual à abertura (o ?? só ignora null).**/
     }
 
-    /** Chamado está fora do prazo? (só vale se ainda não foi concluído) */
+    /** Chamado está fora do prazo? (só vale se ainda não foi concluído) - devolve true ou false */
     public function atendimentoAtrasado(
         DateTimeInterface $prazo,
         DateTimeInterface $agora,
