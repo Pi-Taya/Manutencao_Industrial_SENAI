@@ -35,23 +35,23 @@ final class ChamadoService // final impede que outras classemherdem ela,pra lóg
         'Baixa'   => 'verde',
     ];
 
-    /** Peso para ordenar a lista (maior = aparece primeiro). */
+    // Peso para ordenar a lista ,maior - aparece primeiro
     private const PESO_PRIORIDADE = ['Crítica' => 4, 'Alta' => 3, 'Média' => 2, 'Baixa' => 1];
 
-    /** Ciclo do chamado: Aberto (aparece como alerta) -> Convertido (virou OS) ou Cancelado. */
+    //Ciclo do chamado: Aberto (aparece como alerta) -> Convertido (virou OS) ou Cancelado, é excluido??
     public const STATUS_CHAMADO = ['Aberto', 'Convertido', 'Cancelado'];
 
-    /** Único perfil que transforma chamado em ordem de serviço. Ajuste ao nome usado em perfis.tipo_perfil. */
+    // Único perfil que transforma chamado em ordem de serviço. Ajuste ao nome usado em perfis.tipo_perfil. ???
     public const PERFIL_PCM = 'PCM';
 
-    /** Peso da cor do alerta (vermelho primeiro). */
+    // Ordem de peso da cor do alerta 
     private const PESO_COR = ['vermelho' => 3, 'amarelo' => 2, 'verde' => 1];
 
-    /** Importância da máquina, definida no cadastro dela: 1 (menor) a 5 (maior). */
+    // Importância da máquina, definida no cadastro dela: 1 (menor) a 5 (maior)
     public const IMPORTANCIA_MIN = 1;
     public const IMPORTANCIA_MAX = 5;
 
-    /** Transições permitidas de status do agendamento. */
+    // Transições permitidas para o status do agendamento
     private const TRANSICOES = [
         'Agendado'  => ['Realizado', 'Atrasado', 'Cancelado'],
         'Atrasado'  => ['Realizado', 'Cancelado'],
