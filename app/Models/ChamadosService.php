@@ -10,24 +10,24 @@ use DateTimeInterface; // para aceitar qq um dos 2: datatime ou datatimeimmutabl
 use InvalidArgumentException; //qndo um argumento é invalido, usado em : prazodeatendimento(prioridade invalida); proximadata(frequencia <1) e etc
 
 
-final class ChamadoService
+final class ChamadoService // final impede que outras classemherdem ela,pra lógica não ser alterada por herança
 {
-    /** Prazo padrão de atendimento (horas) por prioridade. Depois vem de status_prioridade.tempo_limite_atendimento. */
+    //chave vem da tabela:status_prioridade e o valor de:tempo_limite_atendimento : prazo máx de atendimento em horas.
     public const PRIORIDADES = [
-        'Baixa'   => 168,
-        'Média'   => 72,
-        'Alta'    => 24,
-        'Crítica' => 4,
+        'Baixa'   => 48, // 2 dias
+        'Média'   => 24, // 1 dia
+        'Alta'    => 6, // 6h
+        'Crítica' => 4, // 2h
     ];
 
     public const STATUS_AGENDAMENTO = ['Agendado', 'Realizado', 'Atrasado', 'Cancelado'];
 
     public const TIPOS_MANUTENCAO = ['Preventiva', 'Corretiva', 'Preditiva'];
 
-    /** Prefixo do número exibido no painel (M457). */
-    public const PREFIXO_CHAMADO = 'M';
+    //Prefixo do número exibido no painel 
+    public const PREFIXO_CHAMADO = 'CHA'; // CHA, seguido do numero Chamado
 
-    /** Cor do triângulo de prioridade no painel de alertas. */
+    // Cor do triângulo de prioridade no painel de alertas. 
     public const COR_PRIORIDADE = [
         'Crítica' => 'vermelho',
         'Alta'    => 'vermelho',
