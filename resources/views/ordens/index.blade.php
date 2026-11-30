@@ -3,19 +3,21 @@
 @section('title', 'Ordens de Serviço - PITAYA Control')
 
 @section('content')
-    <h1>Painel de Ordens de Serviço</h1>
-    <p class="page-actions">
-        <a class="button" href="{{ route('ordens.create') }}">Nova Ordem de Serviço</a>
-    </p>
+    <header class="page-header">
+        <h1>Painel de Ordens de Serviço</h1>
+        <div class="page-actions">
+            <a class="button" href="{{ route('ordens.create') }}">Nova Ordem de Serviço</a>
+        </div>
+    </header>
 
     @if(session('success'))
         <div class="alert alert-success">{{ session('success') }}</div>
     @endif
     @if(session('error'))
-        <div class="alert alert-error">{{ session('error') }}</div>
+        <div class="alert alert-danger">{{ session('error') }}</div>
     @endif
 
-    <form action="{{ route('ordens.index') }}" method="GET" class="card">
+    <form action="{{ route('ordens.index') }}" method="GET" class="card filter-card">
         <div class="form-grid">
             <div class="form-field">
                 <label for="status">Status</label>
@@ -38,12 +40,12 @@
         </div>
         <div class="form-actions">
             <button type="submit">Filtrar</button>
-            <a class="button button-secondary" href="{{ route('ordens.index') }}">Limpar</a>
+            <a class="button button-filter-clear" href="{{ route('ordens.index') }}">Limpar</a>
         </div>
     </form>
 
     <div class="table-wrap">
-    <table>
+    <table class="data-table">
         <thead>
             <tr>
                 <th># OS</th>
@@ -63,7 +65,7 @@
                     <td><strong>#{{ $os->id_ordem_servico }}</strong></td>
                     <td>{{ $os->maquina->nome_maquina ?? 'N/A' }}</td>
                     <td>{{ $os->tipoManutencao->nome_manutencao ?? 'N/A' }}</td>
-                    <td>{{ $os->prioridade->nome_prioridade ?? 'Padrão' }}</td>
+                    <td><span class="badge {{ ($os->prioridade->nome_prioridade ?? '') === 'Crítica' ? 'badge-critical' : '' }}">{{ $os->prioridade->nome_prioridade ?? 'Padrão' }}</span></td>
                     <td>{{ $os->solicitante->nome_usuario ?? 'Sistema' }}</td>
                     <td>
                         @if($os->tecnicos->count() > 0)
@@ -73,14 +75,14 @@
                         @endif
                     </td>
                     <td>
-                        {{ $os->status }}
+                        <span class="badge badge-warning">{{ $os->status }}</span>
                         @if($os->parou_producao)
-                            <strong>[PARADA]</strong>
+                            <span class="badge badge-danger">Parada</span>
                         @endif
                     </td>
                     <td>{{ $os->data_abertura?->format('d/m/Y H:i') ?? 'N/A' }}</td>
                     <td>
-                        <a href="{{ route('ordens.show', $os->id_ordem_servico) }}">Ver Detalhes / Gerenciar</a>
+                        <a class="table-link" href="{{ route('ordens.show', $os->id_ordem_servico) }}">Ver detalhes / gerenciar</a>
                     </td>
                 </tr>
             @empty
@@ -92,5 +94,5 @@
     </table>
     </div>
 
-    {{ $ordens->links() }}
+    <div class="pagination-wrap">{{ $ordens->links() }}</div>
 @endsection

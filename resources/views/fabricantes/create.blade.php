@@ -3,12 +3,12 @@
 @section('title', 'Cadastrar fabricante - PITAYA Control')
 
 @section('content')
-    <h1>Cadastrar novo fabricante</h1>
+    <header class="page-header"><h1>Cadastrar novo fabricante</h1></header>
     @if($errors->any())
-        <div class="alert alert-error"><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
+        <div class="alert alert-danger"><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
     @endif
 
-    <form action="{{ route('fabricantes.store') }}" method="POST" class="card">
+    <form action="{{ route('fabricantes.store') }}" method="POST" class="card form-card">
         @csrf
         <div class="form-field">
             <label for="nome_fabricante">Nome do fabricante *</label>
@@ -24,7 +24,7 @@
         </div>
         <div class="form-actions">
             <button type="submit">Salvar fabricante</button>
-            <a class="button button-secondary" href="{{ route('fabricantes.index') }}">Cancelar</a>
+            <a class="btn-secondary" href="{{ route('fabricantes.index') }}">Cancelar</a>
         </div>
     </form>
 @endsection

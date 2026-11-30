@@ -3,12 +3,12 @@
 @section('title', 'Editar tipo de manutenção - PITAYA Control')
 
 @section('content')
-    <h1>Editar tipo de manutenção</h1>
+    <header class="page-header"><h1>Editar tipo de manutenção</h1></header>
     @if($errors->any())
-        <div class="alert alert-error"><ul>@foreach($errors->all() as $erro)<li>{{ $erro }}</li>@endforeach</ul></div>
+        <div class="alert alert-danger"><ul>@foreach($errors->all() as $erro)<li>{{ $erro }}</li>@endforeach</ul></div>
     @endif
 
-    <form action="{{ route('tipos-manutencao.update', $tipo->id_tipo_manutencao) }}" method="POST" class="card">
+    <form action="{{ route('tipos-manutencao.update', $tipo->id_tipo_manutencao) }}" method="POST" class="card form-card">
         @csrf
         @method('PUT')
         <div class="form-field">
@@ -21,7 +21,7 @@
         </div>
         <div class="form-actions">
             <button type="submit">Atualizar tipo de manutenção</button>
-            <a class="button button-secondary" href="{{ route('tipos-manutencao.index') }}">Cancelar</a>
+            <a class="btn-secondary" href="{{ route('tipos-manutencao.index') }}">Cancelar</a>
         </div>
     </form>
 @endsection

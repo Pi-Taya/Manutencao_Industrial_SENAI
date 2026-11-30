@@ -3,14 +3,16 @@
 @section('title', 'Fabricantes - PITAYA Control')
 
 @section('content')
-    <h1>Fabricantes de Equipamentos</h1>
-    <p class="page-actions"><a class="button" href="{{ route('fabricantes.create') }}">Cadastrar novo fabricante</a></p>
+    <header class="page-header">
+        <h1>Fabricantes de Equipamentos</h1>
+        <div class="page-actions"><a class="button" href="{{ route('fabricantes.create') }}">Cadastrar novo fabricante</a></div>
+    </header>
 
     @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
-    @if(session('error'))<div class="alert alert-error">{{ session('error') }}</div>@endif
+    @if(session('error'))<div class="alert alert-danger">{{ session('error') }}</div>@endif
 
     <div class="table-wrap">
-        <table>
+        <table class="data-table">
             <thead><tr><th>ID</th><th>Nome</th><th>Telefone</th><th>E-mail</th><th>Ações</th></tr></thead>
             <tbody>
                 @forelse($fabricantes as $fabricante)
@@ -20,11 +22,11 @@
                         <td>{{ $fabricante->telefone ?? 'N/A' }}</td>
                         <td>{{ $fabricante->email ?? 'N/A' }}</td>
                         <td>
-                            <a href="{{ route('fabricantes.edit', $fabricante->id_fabricante) }}">Editar</a>
+                            <a class="table-link" href="{{ route('fabricantes.edit', $fabricante->id_fabricante) }}">Editar</a>
                             <form action="{{ route('fabricantes.destroy', $fabricante->id_fabricante) }}" method="POST" class="inline-form" onsubmit="return confirm('Tem certeza que deseja excluir este fabricante?');">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="button-link">Excluir</button>
+                                <button type="submit" class="btn-danger">Excluir</button>
                             </form>
                         </td>
                     </tr>
@@ -34,5 +36,5 @@
             </tbody>
         </table>
     </div>
-    {{ $fabricantes->links() }}
+    <div class="pagination-wrap">{{ $fabricantes->links() }}</div>
 @endsection

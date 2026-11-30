@@ -3,10 +3,12 @@
 @section('title', 'Detalhes do usuário - PITAYA Control')
 
 @section('content')
-    <h1>Detalhes do Usuário</h1>
-    <p><a class="button button-secondary" href="{{ route('users.index') }}">Voltar à lista</a></p>
+    <header class="page-header">
+        <h1>Detalhes do Usuário</h1>
+        <a class="btn-secondary" href="{{ route('users.index') }}">Voltar à lista</a>
+    </header>
 
-    <section class="card">
+    <section class="card details-card">
         <dl class="details-list">
             <dt>Nome</dt><dd>{{ $usuario->nome_usuario }}</dd>
             <dt>E-mail</dt><dd>{{ $usuario->email }}</dd>

@@ -3,19 +3,19 @@
 @section('title', 'Usuários - PITAYA Control')
 
 @section('content')
-    <h1>Gestão de Usuários</h1>
-    <div class="page-actions">
-        <a class="button" href="{{ route('users.create') }}">Cadastrar usuário</a>
-    </div>
+    <header class="page-header">
+        <h1>Gestão de Usuários</h1>
+        <div class="page-actions"><a class="button" href="{{ route('users.create') }}">Cadastrar usuário</a></div>
+    </header>
 
     @if(session('success'))
         <div class="alert alert-success">{{ session('success') }}</div>
     @endif
     @if($errors->any())
-        <div class="alert alert-error">{{ $errors->first() }}</div>
+        <div class="alert alert-danger">{{ $errors->first() }}</div>
     @endif
 
-    <form method="GET" action="{{ route('users.index') }}" class="card">
+    <form method="GET" action="{{ route('users.index') }}" class="card filter-card">
         <div class="form-grid">
             <div class="form-field">
                 <label for="search">Busca</label>
@@ -48,12 +48,12 @@
         </div>
         <div class="form-actions">
             <button type="submit">Filtrar</button>
-            <a class="button button-secondary" href="{{ route('users.index') }}">Limpar filtros</a>
+            <a class="button button-filter-clear" href="{{ route('users.index') }}">Limpar filtros</a>
         </div>
     </form>
 
     <div class="table-wrap">
-        <table>
+        <table class="data-table">
             <thead>
                 <tr>
                     <th>Nome</th><th>E-mail</th><th>Perfil</th><th>Especialidade</th>
@@ -71,8 +71,8 @@
                         <td>{{ $u->setor->nome_setor ?? 'N/A' }}</td>
                         <td><span class="badge {{ $u->status ? 'badge-success' : 'badge-danger' }}">{{ $u->status ? 'Ativo' : 'Inativo' }}</span></td>
                         <td>
-                            <a href="{{ route('users.show', $u->id_usuario) }}">Visualizar</a>
-                            <a href="{{ route('users.edit', $u->id_usuario) }}">Editar</a>
+                            <a class="table-link" href="{{ route('users.show', $u->id_usuario) }}">Visualizar</a>
+                            <a class="table-link" href="{{ route('users.edit', $u->id_usuario) }}">Editar</a>
                         </td>
                     </tr>
                 @empty
@@ -82,5 +82,5 @@
         </table>
     </div>
 
-    {{ $usuarios->links() }}
+    <div class="pagination-wrap">{{ $usuarios->links() }}</div>
 @endsection

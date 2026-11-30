@@ -3,15 +3,15 @@
 @section('title', 'Editar usuário - PITAYA Control')
 
 @section('content')
-    <h1>Editar Usuário</h1>
+    <header class="page-header"><h1>Editar Usuário</h1></header>
 
     @if($errors->any())
-        <div class="alert alert-error">
+        <div class="alert alert-danger">
             <ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
         </div>
     @endif
 
-    <form action="{{ route('users.update', $usuario->id_usuario) }}" method="POST" class="card">
+    <form action="{{ route('users.update', $usuario->id_usuario) }}" method="POST" class="card form-card">
         @csrf
         @method('PUT')
         <div class="form-grid">
@@ -69,7 +69,7 @@
         </div>
         <div class="form-actions">
             <button type="submit">Atualizar usuário</button>
-            <a class="button button-secondary" href="{{ route('users.index') }}">Cancelar</a>
+            <a class="btn-secondary" href="{{ route('users.index') }}">Cancelar</a>
         </div>
     </form>
 @endsection
