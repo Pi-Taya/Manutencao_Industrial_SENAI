@@ -89,33 +89,37 @@ final class ChamadoService // final impede que outras classemherdem ela,pra lóg
         DateTimeInterface $agora,
         bool $concluido = false
     ): bool {
-        return !$concluido && $this->data($agora) > $this->data($prazo);
+        return !$concluido && $this->data($agora) > $this->data($prazo); // !$concluido: o chamado ainda não foi concluído.
+        //Duas condições ligadas por &&:  $this->data($agora) > $this->data($prazo): o momento atual é posterior ao prazo 
+        // usada em montarAlerta: para preencher o campo atrasado de cada linha do painel
     }
 
     // ------------------------------------------------------------------
     // 2. CRONOGRAMA PREVENTIVO
     // ------------------------------------------------------------------
 
-    /**
-     * Valida os dados de um cronograma. Retorna lista de erros (vazia = válido).
-     * Campos: id_maquina, frequencia_dias, descricao_atividade, data_inicio, data_fim (opcional)
-     */
-    public function validarCronograma(array $c): array
+    // Valida os dados de um cronograma. Retorna lista de erros (vazia = válido).
+    
+    public function validarCronograma(array $c): array // valida os dados de um cronograma preventivo e devolve uma lista de mensagens de erro : Lista vazia significa que está tudo válido
     {
         $erros = [];
 
-        if (empty($c['id_maquina'])) {
+        if (empty($c['id_maquina'])) { //exige uma máquina selecionada.
             $erros[] = 'Selecione a máquina.';
         }
-        if (!isset($c['frequencia_dias']) || (int) $c['frequencia_dias'] < 1) {
+        if (!isset($c['frequencia_dias']) || (int) $c['frequencia_dias'] < 1) {//Erro se o campo não existir ou se, convertido para inteiro, for menor que 1
+            //Como (int) "abc" vira 0, textos inválidos também caem aqui
             $erros[] = 'A frequência deve ser de pelo menos 1 dia.';
         }
         if (trim((string) ($c['descricao_atividade'] ?? '')) === '') {
+            //uma descrição só com espaços também é rejeitada
             $erros[] = 'Descreva a atividade preventiva.';
         }
         if (empty($c['data_inicio'])) {
             $erros[] = 'Informe a data de início.';
+            //Se data_inicio estiver vazia: erro "Informe a data de início".
         } elseif (!empty($c['data_fim']) && $this->data($c['data_fim']) < $this->data($c['data_inicio'])) {
+            //se data_fim foi preenchida e é anterior a data_inicio: erro de ordem das datas.
             $erros[] = 'A data de fim não pode ser anterior à data de início.';
         }
 
