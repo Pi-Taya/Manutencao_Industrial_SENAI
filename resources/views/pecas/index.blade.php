@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('content')
-<link rel="stylesheet" href="{{ asset('css/pitaya.css') }}">
+<link rel="stylesheet" href="{{ asset('public/css/pecas.css') }}">
 
 <div class="container py-3">
     <div class="pitaya-title-banner">
