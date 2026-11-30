@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 // classes importadas
-use DateTimeImmutable; //data e hora, devolve uma nova data
+use DateTimeImmutable; //data e hora, devolve uma nova data que é o prazo final
 use DateTimeInterface; // para aceitar qq um dos 2: datatime ou datatimeimmutable
 use InvalidArgumentException; //qndo um argumento é invalido, usado em : prazodeatendimento(prioridade invalida); proximadata(frequencia <1) e etc
 
@@ -55,27 +55,31 @@ final class ChamadoService // final impede que outras classemherdem ela,pra lóg
     private const TRANSICOES = [
         'Agendado'  => ['Realizado', 'Atrasado', 'Cancelado'],
         'Atrasado'  => ['Realizado', 'Cancelado'],
-        'Realizado' => [],
-        'Cancelado' => [],
+        'Realizado' => [], //não tem destino []: é um estado final
+        'Cancelado' => [], //não tem destino []: é um estado final
     ];
+
+    //para mudar uma regra (por exemplo, permitir reabrir um Cancelado), basta editar esta tabela, sem mexer em nenhuma função ********
 
     // ------------------------------------------------------------------
     // 1. PRIORIDADE E PRAZO DE ATENDIMENTO
     // ------------------------------------------------------------------
 
-    /** Calcula até quando o chamado deve ser atendido. */
+    // Calcula até quando o chamado deve ser atendido ->Retorno: DateTimeImmutable ->Sempre devolve uma data imutável, o prazo final
     public function prazoAtendimento(
         string $prioridade,
         DateTimeInterface $abertura,
         ?int $limiteHoras = null
     ): DateTimeImmutable {
-        if (!isset(self::PRIORIDADES[$prioridade])) {
+        if (!isset(self::PRIORIDADES[$prioridade])) { // para n calcular prazo com nome errado.
             throw new InvalidArgumentException("Prioridade inválida: {$prioridade}");
         }
 
         $horas = $limiteHoras ?? self::PRIORIDADES[$prioridade];
 
-        return $this->data($abertura)->modify("+{$horas} hours");
+        return $this->data($abertura)->modify("+{$horas} hours"); 
+        /**  calculo: data() converte a abertura para DateTimeImmutable. 
+         * Depois modify("+24 hours"), por exemplo, devolve uma nova data 24 horas à frente, sem alterar a original. **/
     }
 
     /** Chamado está fora do prazo? (só vale se ainda não foi concluído) */
