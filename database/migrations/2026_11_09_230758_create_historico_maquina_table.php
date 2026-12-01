@@ -18,7 +18,7 @@ return new class extends Migration
             'Cancelada',
         ];
 
-        Schema::create('historico_servicos', function (Blueprint $table) use ($statusPermitidos) {
+        Schema::create('historico_maquina', function (Blueprint $table) use ($statusPermitidos) {
             $table->id('id_historico');
             $table->dateTime('data_modificacao');
             $table->enum('status_anterior', $statusPermitidos);
@@ -30,6 +30,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('historico_servicos');
+        Schema::dropIfExists('historico_maquina');
     }
 };
