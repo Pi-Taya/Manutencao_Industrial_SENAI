@@ -9,10 +9,14 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\OrdemServicoController;
 use Illuminate\Support\Facades\Route;
 
+use App\Http\Controllers\HistoricoMaquinaController;
 // Rotas públicas de Autenticação
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login']);
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+Route::get('/historico', [HistoricoMaquinaController::class, 'index'])->name('historico.index');
+
 
 // Rotas Protegidas por Autenticação
 Route::middleware(['auth'])->group(function () {
