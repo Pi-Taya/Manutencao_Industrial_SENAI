@@ -345,32 +345,14 @@ final class ChamadoService // final impede que outras classemherdem ela,pra lóg
         return $perfil === self::PERFIL_PCM;
     }
 
-    /**
-     * Técnicos livres para a PCM escolher. Quem decide é a PCM; aqui só se filtra.
-     * Cada técnico: id_usuario, nome, ativo (bool), ordens_em_andamento (int)
-     */
-    public function tecnicosDisponiveis(array $tecnicos, int $maxSimultaneas = 1): array
-    {
-        return array_values(array_filter(
-            $tecnicos,
-            fn(array $t) => !empty($t['ativo']) && (int) ($t['ordens_em_andamento'] ?? 0) < $maxSimultaneas
-        ));
-    }
+    //-----------------------------------------------
 
-    /**
-     * A PCM transforma o chamado em ordem de serviço.
-     * O prazo continua contando a partir da abertura do chamado pelo operador.
-     *
-     * Retorno:
-     *  - 'ordem'   => dados para criar a OrdemServico
-     *  - 'chamado' => chamado atualizado (status Convertido, quem converteu e quando)
-     */
-    public function converterEmOrdemServico(
+       // botão "Transformar em OS": só marca o chamado como Convertido (a OS é criada em outro arquivo)
+       public function converterEmOrdemServico(
         array $chamado,
         int|string $idPcm,
         string $perfil,
-        DateTimeInterface $agora,
-        int|string|null $idTecnico = null
+        DateTimeInterface $agora
     ): array {
         if (!$this->podeConverterChamado($perfil)) {
             throw new InvalidArgumentException('Somente a PCM pode transformar chamado em ordem de serviço.');
@@ -378,104 +360,32 @@ final class ChamadoService // final impede que outras classemherdem ela,pra lóg
         if (!$this->chamadoAberto($chamado)) {
             throw new InvalidArgumentException('Este chamado já foi tratado.');
         }
-
-        $agora = $this->data($agora);
-        $prazo = $chamado['prazo_atendimento']
-            ?? $this->prazoAtendimento($chamado['prioridade'], $this->data($chamado['data_abertura']))->format('Y-m-d H:i:s');
-
+ 
         $chamado['status']         = 'Convertido';
         $chamado['id_pcm']         = $idPcm;
-        $chamado['data_conversao'] = $agora->format('Y-m-d H:i:s');
-
+        $chamado['data_conversao'] = $this->data($agora)->format('Y-m-d H:i:s');
+ 
+        return $chamado;
+    }
+ 
+    // histórico do chamado que a tela de OS usa para pré-preencher a abertura
+    public function historicoParaOrdemServico(array $chamado): array
+    {
         return [
-            'ordem' => [
-                'id_chamado'      => $chamado['id_chamado'],
-                'id_maquina'      => $chamado['id_maquina'],
-                'id_solicitante'  => $chamado['id_operador'],
-                'id_tecnico'      => $idTecnico,
-                'tipo_manutencao' => 'Corretiva',
-                'descricao_falha' => $chamado['descricao'],
-                'prioridade'      => $chamado['prioridade'],
-                'status'          => 'Aberta',
-                'data_abertura'   => $agora->format('Y-m-d H:i:s'),
-                'data_prevista'   => $prazo,
-            ],
-            'chamado' => $chamado,
+            'id_chamado'       => $chamado['id_chamado'],
+            'numero_chamado'   => $this->numeroChamado((int) $chamado['id_chamado'], $chamado['data_abertura']),
+            'id_maquina'       => $chamado['id_maquina'],
+            'id_solicitante'   => $chamado['id_operador'],
+            'setor'            => $chamado['setor'],
+            'situacao_maquina' => $chamado['situacao_maquina'],
+            'risco_seguranca'  => $chamado['risco_seguranca'],
+            'sintoma'          => $chamado['sintoma'],
+            'descricao_falha'  => $chamado['descricao'],
+            'anexo'            => $chamado['anexo'] ?? null,
+            'prioridade'       => $chamado['prioridade'],
+            'data_previsao'    => $chamado['prazo_atendimento'], // o prazo conta desde a abertura do chamado
+            'tipo_manutencao'  => 'Corretiva',
         ];
     }
 
-    /** Painel completo de alertas: contador + linhas ordenadas. */
-    public function painelAlertas(array $chamados, DateTimeInterface $agora, int $limite = 5): array
-    {
-        $ordenados = $this->ordenarAlertas($chamados);
-
-        return [
-            'total'   => count($ordenados),
-            'alertas' => array_map(
-                fn(array $c) => $this->montarAlerta($c, $agora),
-                array_slice($ordenados, 0, $limite)
-            ),
-        ];
-    }
-
-    // ------------------------------------------------------------------
-    // 7. CALENDÁRIO DE MANUTENÇÃO (painéis "HOJE" e mês)
-    // ------------------------------------------------------------------
-
-    /**
-     * Itens do painel HOJE, em ordem de horário.
-     * Cada agendamento: titulo, id_maquina, data_prevista ('Y-m-d H:i')
-     */
-    public function agendaDoDia(array $agendamentos, DateTimeInterface $hoje): array
-    {
-        $dia = $this->dia($hoje)->format('Y-m-d');
-
-        $itens = array_filter(
-            $agendamentos,
-            fn(array $a) => $this->data($a['data_prevista'])->format('Y-m-d') === $dia
-        );
-
-        usort($itens, fn(array $a, array $b) => strcmp($a['data_prevista'], $b['data_prevista']));
-
-        return array_map(fn(array $a) => [
-            'titulo'  => $a['titulo'],
-            'maquina' => 'ID' . $a['id_maquina'],
-            'hora'    => $this->data($a['data_prevista'])->format('H:i'),
-        ], array_values($itens));
-    }
-
-    /** Dias do mês que têm manutenção (para destacar no calendário). */
-    public function diasComManutencao(array $agendamentos, int $ano, int $mes): array
-    {
-        $dias = [];
-
-        foreach ($agendamentos as $a) {
-            $d = $this->data($a['data_prevista']);
-            if ((int) $d->format('Y') === $ano && (int) $d->format('n') === $mes) {
-                $dias[(int) $d->format('j')] = true;
-            }
-        }
-
-        $dias = array_keys($dias);
-        sort($dias);
-
-        return $dias;
-    }
-
-    // ------------------------------------------------------------------
-    // Auxiliares
-    // ------------------------------------------------------------------
-
-    private function data(DateTimeInterface|string $valor): DateTimeImmutable
-    {
-        return $valor instanceof DateTimeInterface
-            ? DateTimeImmutable::createFromInterface($valor)
-            : new DateTimeImmutable($valor);
-    }
-
-    /** Mesma data, zerada para 00:00 (comparar por dia). */
-    private function dia(DateTimeInterface|string $valor): DateTimeImmutable
-    {
-        return $this->data($valor)->setTime(0, 0);
-    }
-}
+    //-------------------------------------------------------------------------
