@@ -35,7 +35,7 @@ class OrdemServicoController extends Controller
         DB::transaction(function () use ($ordem, $novoStatus, $agora, $request) {
             
             // 1. Ponto de Integração: Registro de Auditoria antes de atualizar a OS
-            $historico = HistoricoServico::create([
+            $historico = HistoricoMaquina::create([
                 'data_modificacao' => $agora,
                 'status_anterior'  => $ordem->status,
                 'status_atual'     => $novoStatus,
