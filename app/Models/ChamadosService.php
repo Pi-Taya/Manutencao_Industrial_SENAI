@@ -57,25 +57,43 @@ final class ChamadoService // final impede que outras classemherdem ela,pra lóg
          self::PERFIL_ADM, self::PERFIL_GERENTE, self::PERFIL_PCM, self::PERFIL_TECNICO, self::PERFIL_OPERADOR,
      ];
 
-
-
-
-
-    public const PERFIL_PCM = 'PCM';
-    public const PERFIS_ALTERAR_AGENDAMENTO = ['ADM', 'PCM', 'Gestor'];
-
-    // Único perfil que transforma chamado em ordem de serviço. Ajuste ao nome usado em perfis.tipo_perfil. ???
-    public const PERFIL_PCM = 'PCM';
-
-    // Constantre para perfis que podem alterar o status de um agendamento. Ajuste aos nomes de perfis.tipo_perfil
-    public const PERFIS_ALTERAR_AGENDAMENTO = ['ADM', 'PCM', 'Gestor'];
-
+// -----------------------------------------------------------------------
     // Ordem de peso da cor do alerta 
     private const PESO_COR = ['vermelho' => 3, 'amarelo' => 2, 'verde' => 1];
 
     // Importância da máquina, definida no cadastro dela: 1 (menor) a 5 (maior)
     public const IMPORTANCIA_MIN = 1;
     public const IMPORTANCIA_MAX = 5;
+
+    //------------------------------------------------------------------------
+
+
+     // Bloco 2 do formulário: valor gravado => texto exibido
+    public const SITUACOES_MAQUINA = [
+        'parada'   => 'Sim — Linha totalmente parada',
+        'restrita' => 'Não — Operando com restrição / anomalia',
+        'reserva'  => 'Não — Equipamento reserva ou fora de turno',
+    ];
+ 
+    public const SINTOMAS = [
+        'ruido'       => 'Ruído anormal / estalos',
+        'aquecimento' => 'Aquecimento excessivo / cheiro de queimado',
+        'vibracao'    => 'Vibração forte',
+        'vazamento'   => 'Vazamento (óleo, água, ar comprimido)',
+        'eletrica'    => 'Falha elétrica / não liga / desarmando',
+        'travamento'  => 'Travamento mecânico / quebra visível',
+    ];
+ 
+    // sintomas que sobem a prioridade quando a máquina está com restrição
+    private const SINTOMAS_GRAVES = ['aquecimento', 'eletrica', 'travamento'];
+ 
+    //---------------------------------------------------------------
+
+
+
+
+
+
 
     // Transições permitidas para o status do agendamento
     private const TRANSICOES = [
