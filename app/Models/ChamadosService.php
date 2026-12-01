@@ -7,7 +7,7 @@ namespace App\Services;
 // classes importadas
 use DateTimeImmutable; //data e hora, devolve uma nova data que é o prazo final
 use DateTimeInterface; // para aceitar qq um dos 2: datatime ou datatimeimmutable
-use InvalidArgumentException; //qndo um argumento é invalido, usado em : prazodeatendimento(prioridade invalida); proximadata(frequencia <1) e etc
+use InvalidArgumentException; //qndo um argumento é invalido
 
 
 
@@ -18,7 +18,7 @@ final class ChamadoService // final impede que outras classemherdem ela,pra lóg
         'Baixa'   => 48, // 2 dias
         'Média'   => 24, // 1 dia
         'Alta'    => 6, // 6h
-        'Crítica' => 4, // 2h
+        'Crítica' => 2, // 2h
     ];
 
     
@@ -268,7 +268,6 @@ final class ChamadoService // final impede que outras classemherdem ela,pra lóg
         return [
             'id'         => $chamado['id_chamado'],
             'numero'     => $this->numeroChamado((int) $chamado['id_chamado'], $chamado['data_abertura']),
-            'numero'     => $this->numeroChamado((int) $chamado['id_chamado']),
             'maquina'    => 'ID' . $chamado['id_maquina'],
             'operador'   => 'ID' . $chamado['id_operador'],
             'prioridade' => $prioridade,
@@ -389,3 +388,36 @@ final class ChamadoService // final impede que outras classemherdem ela,pra lóg
     }
 
     //-------------------------------------------------------------------------
+
+     // painel de alertas: contador + linhas ordenadas
+    
+     // limite null = lista completa (página inicial); com número, só os primeiros (painel curto)
+     public function painelAlertas(array $chamados, DateTimeInterface $agora, ?int $limite = null): array
+     {
+         $ordenados = $this->ordenarAlertas($chamados);
+  
+         return [
+             'total'   => count($ordenados),
+             'alertas' => array_map(
+                 fn(array $c) => $this->montarAlerta($c, $agora),
+                 array_slice($ordenados, 0, $limite)
+             ),
+         ];
+     }
+  
+  
+  
+     // ------------------------------------------------------------------
+     // Auxiliares
+     // ------------------------------------------------------------------
+  
+     private function data(DateTimeInterface|string $valor): DateTimeImmutable
+     {
+         return $valor instanceof DateTimeInterface
+             ? DateTimeImmutable::createFromInterface($valor)
+             : new DateTimeImmutable($valor);
+     }
+   
+     }
+ 
+  
