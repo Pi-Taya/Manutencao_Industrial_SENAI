@@ -21,10 +21,7 @@ final class ChamadoService // final impede que outras classemherdem ela,pra lóg
         'Crítica' => 4, // 2h
     ];
 
-    public const STATUS_AGENDAMENTO = ['Agendado', 'Realizado', 'Atrasado', 'Cancelado'];
-
-    public const TIPOS_MANUTENCAO = ['Preventiva', 'Corretiva', 'Preditiva'];
-
+    
     //Prefixo do número exibido no painel 
     public const PREFIXO_CHAMADO = 'CHA'; // CHA, seguido do numero Chamado
 
@@ -41,6 +38,28 @@ final class ChamadoService // final impede que outras classemherdem ela,pra lóg
 
     //Ciclo do chamado: Aberto (aparece como alerta) -> Convertido (virou OS) ou Cancelado, é excluido??
     public const STATUS_CHAMADO = ['Aberto', 'Convertido', 'Cancelado'];
+
+
+     // perfis da matriz de acesso (iguais a perfis.tipo_perfil; falta alinhar com o ENUM do banco)
+     public const PERFIL_ADM      = 'ADM';
+     public const PERFIL_GERENTE  = 'Gerente';
+     public const PERFIL_PCM      = 'PCM';
+     public const PERFIL_TECNICO  = 'Técnico';
+     public const PERFIL_OPERADOR = 'Operador';
+  
+     // quem abre chamado (matriz: técnico não abre)
+     public const PERFIS_ABRIR_CHAMADO = [
+         self::PERFIL_ADM, self::PERFIL_GERENTE, self::PERFIL_PCM, self::PERFIL_OPERADOR,
+     ];
+  
+     // quem vê chamados (todos)
+     public const PERFIS_VER_CHAMADOS = [
+         self::PERFIL_ADM, self::PERFIL_GERENTE, self::PERFIL_PCM, self::PERFIL_TECNICO, self::PERFIL_OPERADOR,
+     ];
+
+
+
+
 
     public const PERFIL_PCM = 'PCM';
     public const PERFIS_ALTERAR_AGENDAMENTO = ['ADM', 'PCM', 'Gestor'];
