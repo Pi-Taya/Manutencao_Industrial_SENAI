@@ -34,7 +34,7 @@ class OrdemServicoController extends Controller
 
         DB::transaction(function () use ($ordem, $novoStatus, $agora, $request) {
             
-            // 1. Ponto de Integração: Registro de Auditoria antes de atualizar a OS
+           
             $historico = HistoricoMaquina::create([
                 'data_modificacao' => $agora,
                 'status_anterior'  => $ordem->status,
@@ -45,10 +45,10 @@ class OrdemServicoController extends Controller
             Armazena::create([
                 'id_ordem_servico' => $ordem->id_ordem_servico,
                 'id_historico'     => $historico->id_historico,
-                'id_maquina'       => $ordem->id_maquina, // Evita uma query extra ao banco em relação a $ordem->maquina->id_maquina
+                'id_maquina'       => $ordem->id_maquina,
             ]);
 
-            // 2. Preparação dos dados de atualização da OS
+          
             $dadosAtualizacao = ['status' => $novoStatus];
 
             if ($novoStatus === 'Em Andamento' && is_null($ordem->data_inicio_atendimento)) {
@@ -77,7 +77,7 @@ class OrdemServicoController extends Controller
                 }
             }
 
-            // 3. Atualização efetiva da Ordem de Serviço
+           
             $ordem->update($dadosAtualizacao);
         });
 
