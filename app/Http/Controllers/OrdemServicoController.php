@@ -9,7 +9,7 @@ use App\Models\StatusPrioridade;
 use App\Models\StatusMaquina;
 use App\Models\User;
 use App\Models\Armazena;    
-use App\Models\HistoricoServico;
+use App\Models\HistoricoMaquina;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -18,16 +18,14 @@ use Carbon\Carbon;
 
 class OrdemServicoController extends Controller
 {
-    // ... (métodos index, create, store, show e alocarTecnicos permanecem iguais) ...
+   
 
-    /**
-     * Atualizar o status do atendimento, registrar auditoria e encerrar a OS (RF09)
-     */
+   
     public function atualizarStatus(Request $request, $id)
     {
         $request->validate([
             'status'     => 'required|in:Aberta,Aguardando Aprovação,Em Andamento,Aguardando Peça,Aguardando Validação,Concluída,Cancelada',
-            'observacao' => 'nullable|string|max:500', // <-- Validação da observação adicionada
+            'observacao' => 'nullable|string|max:500',
         ]);
 
         $ordem = OrdemServico::findOrFail($id);
