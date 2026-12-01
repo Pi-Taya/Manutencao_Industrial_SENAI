@@ -89,22 +89,6 @@ final class ChamadoService // final impede que outras classemherdem ela,pra lóg
  
     //---------------------------------------------------------------
 
-
-
-
-
-
-
-    // Transições permitidas para o status do agendamento
-    private const TRANSICOES = [
-        'Agendado'  => ['Realizado', 'Atrasado', 'Cancelado'],
-        'Atrasado'  => ['Realizado', 'Cancelado'],
-        'Realizado' => [], //não tem destino []: é um estado final
-        'Cancelado' => [], //não tem destino []: é um estado final
-    ];
-
-    //para mudar uma regra (por exemplo, permitir reabrir um Cancelado), basta editar esta tabela, sem mexer em nenhuma função ********
-
     // ------------------------------------------------------------------
     // 1. PRIORIDADE E PRAZO DE ATENDIMENTO
     // ------------------------------------------------------------------
@@ -138,361 +122,214 @@ final class ChamadoService // final impede que outras classemherdem ela,pra lóg
         // usada em montarAlerta: para preencher o campo atrasado de cada linha do painel
     }
 
+    //----------------------------------------------------------------------------------------------
+
+// ------------------------------------------------------------------
+    // 2. CHAMADOS (solicitação do operador) E PAINEL DE ALERTAS
     // ------------------------------------------------------------------
-    // 2. CRONOGRAMA PREVENTIVO
-    // ------------------------------------------------------------------
-
-    // Valida os dados de um cronograma. Retorna lista de erros (vazia = válido).
-    
-    public function validarCronograma(array $c): array // valida os dados de um cronograma preventivo e devolve uma lista de mensagens de erro : Lista vazia significa que está tudo válido
+ 
+    // número exibido na tela: id 1094 + abertura em 2026 -> "CHA-2026-1094"
+    public function numeroChamado(int $id, DateTimeInterface|string $abertura): string
     {
-        $erros = [];
-
-        if (empty($c['id_maquina'])) { //exige uma máquina selecionada.
-            $erros[] = 'Selecione a máquina.';
-        }
-        if (!isset($c['frequencia_dias']) || (int) $c['frequencia_dias'] < 1) {//Erro se o campo não existir ou se, convertido para inteiro, for menor que 1
-            //Como (int) "abc" vira 0, textos inválidos também caem aqui
-            $erros[] = 'A frequência deve ser de pelo menos 1 dia.';
-        }
-        if (trim((string) ($c['descricao_atividade'] ?? '')) === '') {
-            //uma descrição só com espaços também é rejeitada
-            $erros[] = 'Descreva a atividade preventiva.';
-        }
-        if (empty($c['data_inicio'])) {
-            $erros[] = 'Informe a data de início.';
-            //Se data_inicio estiver vazia: erro "Informe a data de início".
-        } elseif (!empty($c['data_fim']) && $this->data($c['data_fim']) < $this->data($c['data_inicio'])) {
-            //se data_fim foi preenchida e é anterior a data_inicio: erro de ordem das datas.
-            $erros[] = 'A data de fim não pode ser anterior à data de início.';
-        }
-
-        return $erros;
-        //ps: normalmente ids começam em 1, por isso id-maquina = 0 é rejeitado
+        return sprintf('%s-%s-%d', self::PREFIXO_CHAMADO, $this->data($abertura)->format('Y'), $id);
     }
-
-    /** Próxima data depois de $base. Retorna null se passar de data_fim. */
-    public function proximaData(
-        DateTimeInterface $base,
-        int $frequenciaDias,
-        ?DateTimeInterface $dataFim = null
-    ): ?DateTimeImmutable {
-        if ($frequenciaDias < 1) {
-            throw new InvalidArgumentException('Frequência deve ser >= 1 dia.');
-        }
-
-        $proxima = $this->dia($base)->modify("+{$frequenciaDias} days");
-//** dia() converte para DateTimeImmutable com hora zerada (00:00) e modify soma os dias, devolvendo uma nova data. A hora é descartada porque o cronograma trabalha por dia */
-        if ($dataFim !== null && $proxima > $this->dia($dataFim)) {
-            return null;
-            //** Se existe dataFim e a próxima data é posterior a ela, retorna null. Como o > é estrito, uma próxima data igual ao fim ainda é válida. */
-        }
-//** usada em ocorrencias (para montar a lista de datas do plano) e em gerarOrdemServico (para avançar proxima_data depois de gerar a OS). Nas duas, o null é o sinal para parar. */
-        return $proxima;
-    }
-
-    /**
-     * Lista todas as datas previstas do cronograma entre data_inicio e data limite = $ate.
-     * Útil para montar a agenda (Agenda_preventiva) e o calendário.
-     *
-     * @return DateTimeImmutable[]
-     */
-    public function ocorrencias(array $cronograma, DateTimeInterface $ate, int $limite = 200): array // limite de 200 datas geradas
-    /** array $cronograma: precisa de frequencia_dias, data_inicio e, opcionalmente, data_fim. */
-    
+ 
+    // só os perfis da matriz abrem chamado
+    public function perfilPodeAbrirChamado(string $perfil): bool
     {
-        $frequencia = (int) $cronograma['frequencia_dias']; //vira inteiro
-        $fim        = !empty($cronograma['data_fim']) ? $this->data($cronograma['data_fim']) : null; //é a data final do plano, ou null se não houver (operador ternário)
-        $ate        = $this->dia($ate); //são zerados para 00:00, comparando só por dia
-        $atual      = $this->dia($cronograma['data_inicio']); //são zerados para 00:00, comparando só por dia
-        $datas      = [];
-
-        while ($atual <= $ate && count($datas) < $limite) { // a cada volta, continua só se a data atual n passou do limite
-            $datas[] = $atual; // guarda a data na lista
-            $atual = $this->proximaData($atual, $frequencia, $fim); // calcula a próxima
-            if ($atual === null) { // se vier null o break encerra
-                break;
-            }
-        }
-
-        return $datas;
+        return in_array($perfil, self::PERFIS_ABRIR_CHAMADO, true);
     }
-
-        // ------------------------------------------------------------------
-    // 3. STATUS DO AGENDAMENTO PREVENTIVO
-    // ------------------------------------------------------------------
-
-    // Status que um agendamento deveria ter hoje
-    public function statusAgendamento(
-        DateTimeInterface $dataPrevista, // quando a manutenção estava prevista
-        DateTimeInterface $hoje,         // data de referência
-        bool $realizada = false,         // já foi feita?
-        bool $cancelada = false          // foi cancelada?
-    ): string {
-        // não consulta TRANSICOES: quem aplica essas regras é transitar
-
-        if ($cancelada) {
-            return 'Cancelado';
-        }
-        if ($realizada) {
-            return 'Realizado';
-        }
-
-        // compara só os dias (dia() zera a hora): antes de hoje = Atrasado
-        return $this->dia($dataPrevista) < $this->dia($hoje) ? 'Atrasado' : 'Agendado';
-    }
-
-    // limita a alteração de status aos perfis permitidos
-    public function perfilPodeAlterarAgendamento(string $perfil): bool
+ 
+    public function perfilPodeVerChamados(string $perfil): bool
     {
-        return in_array($perfil, self::PERFIS_ALTERAR_AGENDAMENTO, true);
+        return in_array($perfil, self::PERFIS_VER_CHAMADOS, true);
     }
-
-    // A mudança de status é permitida para esse perfil? constante perfilPodeAlterarAgendamento regula isso
-    public function podeTransitar(string $de, string $para, string $perfil): bool
+ 
+    // o que a tela de chamados mostra para cada perfil (botões)
+    public function permissoesChamados(string $perfil): array
     {
-        // primeiro o perfil, depois a regra de transição
-        return $this->perfilPodeAlterarAgendamento($perfil)
-            && in_array($para, self::TRANSICOES[$de] ?? [], true);
+        return [
+            'pode_ver'       => $this->perfilPodeVerChamados($perfil),
+            'pode_abrir'     => $this->perfilPodeAbrirChamado($perfil),
+            'pode_converter' => $this->podeConverterChamado($perfil),
+        ];
     }
-
-    // Valida perfil e transição; devolve o novo status ou lança exceção
-    public function transitar(string $de, string $para, string $perfil): string
+ 
+    // operador vê só os próprios chamados; os demais perfis veem todos
+    public function filtrarPorPerfil(array $chamados, string $perfil, int|string $idUsuario): array
     {
-        // checagem separada para a mensagem dizer o motivo real
-        if (!$this->perfilPodeAlterarAgendamento($perfil)) {
-            throw new InvalidArgumentException('Seu perfil não tem permissão para alterar o status do agendamento.');
+        if ($perfil !== self::PERFIL_OPERADOR) {
+            return $chamados;
         }
-        if (!$this->podeTransitar($de, $para, $perfil)) {
-            throw new InvalidArgumentException("Não é possível mudar de '{$de}' para '{$para}'.");
-        }
-
-        return $para;
-    }
-    // ------------------------------------------------------------------
-    // 4. GERAÇÃO AUTOMÁTICA DE ORDEM DE SERVIÇO
-    // ------------------------------------------------------------------
-
-    //função que separa, de uma lista de cronogramas, apenas os que já venceram
-    // cronogramas = lista de cronogramas, cada um com proxima_data
-    public function cronogramasVencidos(array $cronogramas, DateTimeInterface $hoje): array
-    {
-        $hoje = $this->dia($hoje);
-        //Zerar a hora de hoje: Converte para DateTimeImmutable às 00:00, para comparar só por dia
-
-
-        //filtrar : mantém apenas os itens para os quais a função devolve true
-        //é uma arrow function (fn), que enxerga $hoje e $this automaticamente, sem precisar de use
+ 
         return array_values(array_filter(
-            $cronogramas,
-            fn(array $c) => !empty($c['proxima_data']) && $this->dia($c['proxima_data']) <= $hoje
+            $chamados,
+            fn(array $c) => (string) ($c['id_operador'] ?? '') === (string) $idUsuario
         ));
-
-        //condições: !empty(...): ignora cronogramas sem proxima_data (por exemplo, planos encerrados, onde ela vira null)
-        // <= $hoje: vencido se a data é hoje ou anterior. O <= inclui o dia de hoje
-        //O array_filter preserva as chaves originais (pode sobrar [0, 3, 5]). O array_values renumera para [0, 1, 2], deixando a lista limpa
     }
-
-    // Gera os dados da Ordem de Serviço preventiva e já calcula a próxima data do cronograma- Retorna null se o cronograma ainda não venceu.
-    
-    public function gerarOrdemServico(
-        array $cronograma,
-        DateTimeInterface $hoje,
-        string $prioridade = 'Média'
-    ): ?array {
-        $hoje = $this->dia($hoje);
-        $prevista = $this->dia($cronograma['proxima_data']);
-
-        if ($prevista > $hoje) {
-            return null;
-        }
-        //prevista= a a data em que a manutenção deveria acontecer. Será usada depois no registro da agend
-//Se a data prevista é futura, não há OS a gerar e a função retorna null. Se for hoje ou anterior, segue adiante
-        $fim = !empty($cronograma['data_fim']) ? $this->data($cronograma['data_fim']) : null;
-//Operador ternário: se existe data_fim, converte para data; senão, null (plano sem fim). Esse valor vai para proximaData mais adiante
-
-
-        // Avança mantendo o ritmo do plano até cair numa data futura
-        // (evita gerar várias OS de uma vez se o sistema ficou parado).
-        $proxima = $prevista;
-        while ($proxima !== null && $proxima <= $hoje) {
-            $proxima = $this->proximaData($proxima, (int) $cronograma['frequencia_dias'], $fim);
-        }
-
-        $cronograma['proxima_data'] = $proxima?->format('Y-m-d');
-
-        return [
-            'ordem' => [
-                'id_maquina'      => $cronograma['id_maquina'],
-                'tipo_manutencao' => 'Preventiva',
-                'descricao_falha' => $cronograma['descricao_atividade'],
-                'prioridade'      => $prioridade,
-                'data_abertura'   => $hoje->format('Y-m-d H:i:s'),
-                'data_prevista'   => $this->prazoAtendimento($prioridade, $hoje)->format('Y-m-d H:i:s'),
-            ],
-            'cronograma' => $cronograma,
-            'agenda' => [
-                'id_cronograma' => $cronograma['id_cronograma'] ?? null,
-                'status'        => 'Agendado',
-                'data_prevista' => $prevista->format('Y-m-d'),
-            ],
-        ];
-        //Exemplo (hoje = 30/11, prevista = 10/11, frequência 7):
-       //10/11 → 17/11 → 24/11 → 01/12 (futura, para)
-    }
-
-    // ------------------------------------------------------------------
-    // 5. CHECKLIST (Lista_manutencao)
-    // ------------------------------------------------------------------
-
-    /**
-     * Progresso do checklist de uma manutenção.
-     * Cada item: ['descricao_atividade' => '...', 'status_manutencao' => true|false]
-     */
-    public function progressoChecklist(array $itens): array
+ 
+    // prioridade a partir das respostas do questionário
+    public function sugerirPrioridade(string $situacao, bool $riscoSeguranca, string $sintoma): string
     {
-        $total      = count($itens);
-        $concluidos = count(array_filter($itens, fn(array $i) => !empty($i['status_manutencao'])));
-
-        return [
-            'total'      => $total, //Quantidade de itens do checklist
-            'concluidos' => $concluidos,
-            'percentual' => $total > 0 ? (int) round($concluidos / $total * 100) : 0, //Divide concluídos pelo total, multiplica por 100 e arredonda para inteiro
-            'completo'   => $total > 0 && $concluidos === $total, // Só é true se há pelo menos um item e todos foram feitos
-        ];
+        if ($riscoSeguranca || $situacao === 'parada') {
+            return 'Crítica';
+        }
+        if ($situacao === 'reserva') {
+            return 'Baixa';
+        }
+ 
+        return in_array($sintoma, self::SINTOMAS_GRAVES, true) ? 'Alta' : 'Média';
     }
-
-    //ex: 4 itens, 3 feitos → total 4, concluidos 3, percentual 75, completo false
-
-    // ------------------------------------------------------------------
-    // 6. CHAMADOS (solicitação do operador) E PAINEL DE ALERTAS
-    // ------------------------------------------------------------------
-
-    /** Número exibido na tela: 457 -> "M457". */
-    public function numeroChamado(int $id): string
-    {
-        return self::PREFIXO_CHAMADO . $id;
-    }
-
-    /** Valida a abertura de um chamado. Retorna lista de erros (vazia = válido). */
+ 
+    // página 1 - formulário (dentro de chamados) valida o formulário; retorna lista de erros (vazia = válido)
     public function validarChamado(array $c): array
     {
         $erros = [];
-
-        if (empty($c['id_maquina'])) {
-            $erros[] = 'Informe a máquina que precisa de reparo.';
-        }
+ 
         if (empty($c['id_operador'])) {
-            $erros[] = 'Informe o operador que abriu o chamado.';
+            $erros[] = 'Informe o solicitante.';
         }
-        if (!isset(self::PRIORIDADES[$c['prioridade'] ?? ''])) {
-            $erros[] = 'Prioridade inválida.';
+        if (trim((string) ($c['setor'] ?? '')) === '') {
+            $erros[] = 'Informe o setor / linha de produção.';
+        }
+        if (empty($c['id_maquina'])) {
+            $erros[] = 'Informe o equipamento.';
+        }
+        if (!isset(self::SITUACOES_MAQUINA[$c['situacao_maquina'] ?? ''])) {
+            $erros[] = 'Informe se a máquina está parada.';
+        }
+        // aceita true/false, 1/0, "sim"/"não" vindos do formulário
+        if (!isset($c['risco_seguranca'])
+            || filter_var($c['risco_seguranca'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) === null) {
+            $erros[] = 'Informe se há risco de segurança ou meio ambiente.';
+        }
+        if (!isset(self::SINTOMAS[$c['sintoma'] ?? ''])) {
+            $erros[] = 'Selecione o sintoma observado.';
         }
         if (trim((string) ($c['descricao'] ?? '')) === '') {
             $erros[] = 'Descreva o problema.';
         }
-
+ 
         return $erros;
     }
-
-    /**
-     * Monta o chamado novo, pronto para salvar. O número (M457) vem do id gerado pelo banco.
-     * Entrada: id_maquina, id_operador, prioridade, descricao.
-     */
-    public function abrirChamado(array $dados, DateTimeInterface $agora): array
+ 
+    // botão "Concluir chamado e enviar para a lista": monta o chamado novo, pronto para salvar
+    public function abrirChamado(array $dados, string $perfil, DateTimeInterface $agora): array
     {
+        // técnico não abre chamado
+        if (!$this->perfilPodeAbrirChamado($perfil)) {
+            throw new InvalidArgumentException('Seu perfil não tem permissão para abrir chamado.');
+        }
+ 
         $erros = $this->validarChamado($dados);
         if ($erros !== []) {
             throw new InvalidArgumentException(implode(' ', $erros));
         }
-
-        $abertura = $this->data($agora);
-
+ 
+        $abertura   = $this->data($agora);
+        $risco      = filter_var($dados['risco_seguranca'], FILTER_VALIDATE_BOOLEAN);
+        $prioridade = $this->sugerirPrioridade($dados['situacao_maquina'], $risco, $dados['sintoma']);
+ 
         return [
-            'id_maquina'        => $dados['id_maquina'],
             'id_operador'       => $dados['id_operador'],
-            'prioridade'        => $dados['prioridade'],
+            'setor'             => trim($dados['setor']),
+            'id_maquina'        => $dados['id_maquina'],
+            'situacao_maquina'  => $dados['situacao_maquina'],
+            'risco_seguranca'   => $risco,
+            'sintoma'           => $dados['sintoma'],
             'descricao'         => trim($dados['descricao']),
+            'anexo'             => $dados['anexo'] ?? null, // caminho do arquivo (o upload é do Controller)
+            'prioridade'        => $prioridade,
             'status'            => 'Aberto',
             'data_abertura'     => $abertura->format('Y-m-d H:i:s'),
-            'prazo_atendimento' => $this->prazoAtendimento($dados['prioridade'], $abertura)->format('Y-m-d H:i:s'),
+            'prazo_atendimento' => $this->prazoAtendimento($prioridade, $abertura)->format('Y-m-d H:i:s'),
         ];
     }
-
-    /** Chamado ainda precisa de atenção? */
+ 
+    // chamado ainda precisa de atenção?
     public function chamadoAberto(array $chamado): bool
     {
         return ($chamado['status'] ?? 'Aberto') === 'Aberto';
     }
-
-    /** Quantidade para o contador "5 CHAMADOS". */
+ 
+    // quantidade para o contador "5 CHAMADOS"
     public function contarChamadosAbertos(array $chamados): int
     {
         return count(array_filter($chamados, fn(array $c) => $this->chamadoAberto($c)));
     }
-
-    /**
-     * Linha do painel de alertas:
-     * CHAMADO: M457 | MÁQUINA: ID332 | OPERADOR: ID20582 | triângulo colorido | ENTRAR
-     * Entrada: id_chamado, id_maquina, id_operador, prioridade, status, prazo_atendimento (opcional)
-     */
+ 
+    // linha do painel de alertas: CHAMADO | MÁQUINA | OPERADOR | triângulo colorido | ENTRAR
+    // entrada: id_chamado, id_maquina, id_operador, prioridade, status, data_abertura, prazo_atendimento (opcional)
     public function montarAlerta(array $chamado, DateTimeInterface $agora): array
     {
         $prioridade = $chamado['prioridade'];
         $prazo      = $chamado['prazo_atendimento'] ?? null;
-
+ 
         return [
             'id'         => $chamado['id_chamado'],
+            'numero'     => $this->numeroChamado((int) $chamado['id_chamado'], $chamado['data_abertura']),
             'numero'     => $this->numeroChamado((int) $chamado['id_chamado']),
             'maquina'    => 'ID' . $chamado['id_maquina'],
             'operador'   => 'ID' . $chamado['id_operador'],
             'prioridade' => $prioridade,
+            'status'     => $chamado['status'] ?? 'Aberto',
             'cor'        => self::COR_PRIORIDADE[$prioridade] ?? 'verde',
             'atrasado'   => $prazo !== null
                 && $this->atendimentoAtrasado($this->data($prazo), $agora, !$this->chamadoAberto($chamado)),
         ];
     }
-
-    /**
-     * Ordem do painel de alertas (só chamados Abertos):
-     *  1. cor da prioridade (vermelho > amarelo > verde)
-     *  2. dentro da mesma cor, máquina de maior importância primeiro
-     *     (campo 'importancia_maquina' do chamado, vindo do cadastro da máquina)
-     *  3. em empate, prioridade mais alta (Crítica antes de Alta)
-     *  4. por fim, o chamado mais antigo primeiro
-     */
+ 
+    // ordem do painel de alertas (só chamados Abertos):
+    //  1. cor da prioridade (vermelho > amarelo > verde)
+    //  2. dentro da mesma cor, máquina de maior importância primeiro ('importancia_maquina', do cadastro da máquina)
+    //  3. se empate: prioridade mais alta (Crítica antes de Alta)
+    //  4. por fim: o chamado mais antigo primeiro
     public function ordenarAlertas(array $chamados): array
     {
         $abertos = array_values(array_filter($chamados, fn(array $c) => $this->chamadoAberto($c)));
-
+ 
         usort($abertos, function (array $a, array $b): int {
             $ka = $this->chaveAlerta($a);
             $kb = $this->chaveAlerta($b);
-
-            // Três primeiros critérios em ordem decrescente; data em ordem crescente.
+ 
+            // três primeiros critérios em ordem decrescente; data em ordem crescente
             return [$kb[0], $kb[1], $kb[2], (string) ($a['data_abertura'] ?? '')]
                 <=> [$ka[0], $ka[1], $ka[2], (string) ($b['data_abertura'] ?? '')];
         });
-
+ 
         return $abertos;
     }
-
+ 
     /** @return int[] [pesoCor, importanciaMaquina, pesoPrioridade] */
     private function chaveAlerta(array $c): array
     {
         $prioridade  = $c['prioridade'] ?? '';
         $cor         = self::COR_PRIORIDADE[$prioridade] ?? 'verde';
         $importancia = $c['importancia_maquina'] ?? 0;
-
+ 
         return [
             self::PESO_COR[$cor],
             $this->importanciaValida($importancia) ? (int) $importancia : 0, // sem importância válida: fica abaixo das demais
             self::PESO_PRIORIDADE[$prioridade] ?? 0,
         ];
     }
+ 
+    // página 2 (dentro de cahmados) "chamados concluídos": tudo que não está mais Aberto, do mais recente para o mais antigo
+    public function listarChamadosConcluidos(array $chamados, DateTimeInterface $agora): array
+    {
+        $fechados = array_values(array_filter($chamados, fn(array $c) => !$this->chamadoAberto($c)));
+ 
+        usort($fechados, fn(array $a, array $b) => strcmp(
+            (string) ($b['data_conversao'] ?? $b['data_abertura'] ?? ''),
+            (string) ($a['data_conversao'] ?? $a['data_abertura'] ?? '')
+        ));
+ 
+        return array_map(fn(array $c) => $this->montarAlerta($c, $agora), $fechados);
+    }
+
 
     // ------------------------------------------------------------------
-    // 6.1 PCM: CHAMADO -> ORDEM DE SERVIÇO -> TÉCNICO
+    // 2.1 PCM: CHAMADO -> ORDEM DE SERVIÇO -> TÉCNICO
     // ------------------------------------------------------------------
 
     /** Importância válida = inteiro de 1 a 5. Use também na validação do cadastro da máquina. */
