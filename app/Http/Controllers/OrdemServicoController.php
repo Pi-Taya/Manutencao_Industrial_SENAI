@@ -19,14 +19,28 @@ use Carbon\Carbon;
 class OrdemServicoController extends Controller
 {
     
-    public function index()
+    public function index(Request $request)
     {
-    // Carrega as ordens com os relacionamentos principais (ajuste os nomes se necessário)
-        $ordens = OrdemServico::with(['maquina', 'tipoManutencao', 'statusPrioridade'])
-            ->orderByDesc('data_abertura')
-            ->paginate(15);
+        $query = OrdemServico::with([
+            'maquina',
+            'tipoManutencao',
+            'prioridade',
+            'solicitante',
+            'tecnicos'
+    ])->orderByDesc('data_abertura');
 
-    return view('ordens.index', compact('ordens'));
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+    }
+
+        if ($request->filled('id_status_prioridade')) {
+            $query->where('id_status_prioridade', $request->id_status_prioridade);
+    }
+
+        $ordens = $query->paginate(15)->withQueryString();
+        $prioridades = StatusPrioridade::all();
+
+    return view('ordens.index', compact('ordens', 'prioridades'));
     }
 
    
