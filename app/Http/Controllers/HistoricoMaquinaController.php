@@ -15,6 +15,6 @@ class HistoricoMaquinaController extends Controller
             ->select('armazenas.*')
             ->paginate(15);
 
-        return view('historico.index', compact('registros'));
+        return view('historico.index.blade.php', compact('registros'));
     }
 }
