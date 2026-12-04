@@ -76,7 +76,7 @@ class OrdemServicoController extends Controller
             // 2. Gravar o registro inicial na Auditoria (Histórico de Máquinas)
             $historico = HistoricoMaquina::create([
                 'data_modificacao' => $agora,
-                'status_anterior'  => 'N/A (Abertura)',
+                'status_anterior'  => 'Aberta',
                 'status_atual'     => 'Aberta',
                 'observacao'       => 'Abertura da OS: ' . $request->descricao_falha,
             ]);
