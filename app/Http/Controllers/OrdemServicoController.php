@@ -18,7 +18,16 @@ use Carbon\Carbon;
 
 class OrdemServicoController extends Controller
 {
-   
+    
+    public function index()
+    {
+    // Carrega as ordens com os relacionamentos principais (ajuste os nomes se necessário)
+        $ordens = OrdemServico::with(['maquina', 'tipoManutencao', 'statusPrioridade'])
+            ->orderByDesc('data_abertura')
+            ->paginate(15);
+
+    return view('ordens.index', compact('ordens'));
+    }
 
    
     public function atualizarStatus(Request $request, $id)
