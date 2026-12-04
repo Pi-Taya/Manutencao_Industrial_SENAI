@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Histórico de Serviços - Auditoria</title>
+    <title>Histórico de Máquinas - Auditoria</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-gray-100 text-gray-800 p-6">
     <div class="max-w-7xl mx-auto bg-white shadow-md rounded-lg p-6">
         <div class="flex justify-between items-center mb-6">
             <div>
-                <h1 class="text-2xl font-bold text-gray-900">Histórico de Serviços (Auditoria)</h1>
+                <h1 class="text-2xl font-bold text-gray-900">Histórico de Máquinas (Auditoria)</h1>
                 <p class="text-sm text-gray-500">Linha do tempo de alterações de status das Ordens de Serviço</p>
             </div>
         </div>
