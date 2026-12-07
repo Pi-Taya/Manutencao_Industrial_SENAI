@@ -25,6 +25,7 @@ if (!isset($_SESSION['chamados'])) {
     ];
 }
 
+// Define o perfil atual (se nenhum foi escolhido ainda, assume Operador por padrão)
 $perfisDisponiveis = [
     ChamadoService::PERFIL_OPERADOR,
     ChamadoService::PERFIL_PCM,
