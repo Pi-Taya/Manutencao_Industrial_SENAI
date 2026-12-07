@@ -5,6 +5,8 @@
     <div class="mb-3">
         Controle de Peças e Almoxarifado
     </div>
+        <!-- _______TELA INICIAL DE PEÇAS______-->
+<!-- ______________________________________________________________________________________________________________________________-->
 
     <div class="d-flex justify-content-end mb-4">
         <a href="{{ route('pecas.create') }}" class="btn btn-primary">+ Nova Peça</a>

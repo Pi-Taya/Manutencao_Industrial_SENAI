@@ -6,8 +6,8 @@
     <div class="text-uppercase mb-3">
         Cadastro de Peças
     </div>
-
-    <!-- Linha com o subtítulo à esquerda e botão "VOLTAR PARA A LISTA" à direita -->
+    <!-- _____CRIAÇAO DE NOVAS PEÇAS PRA O ALMOXERIFADO___________________-->
+    <!-- ______________________________________________________________________________________________________________________________-->
     <div class="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-3">
         <div>
             Cadastrar Nova Peça
@@ -21,6 +21,7 @@
     <form action="{{ route('pecas.store') }}" method="POST">
         @csrf
         <!-- Campos do formulário -->
+<!-- ______________________________________________________________________________________________________________________________-->
         <div class="row g-3">
             <div class="col-md-3">
                 <label class="form-label">Código interno (SKU) <span>*</span></label>
@@ -68,6 +69,7 @@
         </div>
 
         <!-- Botões inferiores -->
+ <!-- ______________________________________________________________________________________________________________________________-->
         <div class="mt-4 d-flex gap-2">
             <a href="{{ route('pecas.index') }}" class="btn btn-outline-secondary">Cancelar</a>
             <button type="submit" class="btn btn-primary">

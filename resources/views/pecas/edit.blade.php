@@ -8,6 +8,8 @@
     </div>
 
     <!-- Linha com o subtítulo à esquerda e botão "VOLTAR PARA A LISTA" à direita -->
+<!-- ____________________EDICAO PEÇAS_________________________________________-->
+<!-- ______________________________________________________________________________________________________________________________-->
     <div class="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-3">
         <div>
             Editar Peça: {{ $peca->codigo_item }}
@@ -22,6 +24,7 @@
         @csrf
         @method('PUT')
         <!-- Campos do formulário -->
+ <!-- ______________________________________________________________________________________________________________________________-->
         <div class="row g-3">
             <div class="col-md-3">
                 <label class="form-label">Código interno (SKU) <span>*</span></label>
@@ -61,6 +64,7 @@
         </div>
 
         <!-- Botões inferiores -->
+<!-- ______________________________________________________________________________________________________________________________-->
         <div class="mt-4 d-flex gap-2">
             <a href="{{ route('pecas.index') }}" class="btn btn-outline-secondary">Cancelar</a>
             <button type="submit" class="btn btn-primary">
@@ -73,6 +77,7 @@
     </form>
 
     <!-- Histórico da tabela status_pecas -->
+     <!-- ______________________________________________________________________________________________________________________________-->
     <div class="mt-5">
         <div class="d-flex align-items-center gap-2 mb-3">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

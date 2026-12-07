@@ -47,7 +47,6 @@ Na linha 18 a 20
 
 ________________________________________________________________________________________________________________
 
-11 - css na pasta de css adicionado public/css/pecas.css
 
                  Resumo Final para Testar:
 
