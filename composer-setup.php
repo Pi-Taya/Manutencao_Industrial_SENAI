@@ -45,7 +45,7 @@
     <section class="hero" role="banner">
         <div class="logo">
             <figure>
-                <img src="/img/logo-composer-transparent.png"
+                <img src="/img/logo-composer-transparent4.png"
                      alt="The Composer Official Logo: a male orchestra conductor with both arms in the air and his head tilted down, reading music sheets"/>
             </figure>
         </div>
