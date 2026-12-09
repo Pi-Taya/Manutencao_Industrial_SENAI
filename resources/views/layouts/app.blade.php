@@ -91,7 +91,7 @@
                                 </li>
                                 
                                 <li class="nav-item"><!--Adicionado aqui para pecas-->
-                        <a class="nav-link" href="{{ route('pecas.index') }}">Peças / Estoque</a>
+                        <a href="{{ route('pecas.index') }}" class="{{ request()->routeIs('pecas.*') ? 'active' : '' }}">Peças / Estoque</a>
                     </li>
                             </ul>
                         </li>

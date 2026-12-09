@@ -9,6 +9,7 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\OrdemServicoController;
 use App\Http\Controllers\TipoManutencaoController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\PecaController;
 
 // Rotas públicas de Autenticação
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
@@ -73,5 +74,8 @@ Route::middleware(['auth'])->group(function () {
         Route::post('ordens/{id}/alocar-tecnicos', [OrdemServicoController::class, 'alocarTecnicos'])->name('ordens.alocar');
         Route::delete('ordens/{ordem}', [OrdemServicoController::class, 'destroy'])->name('ordens.destroy');
     });
+
+    //peçass
+    Route::resource('pecas', PecaController::class);
 
 });
