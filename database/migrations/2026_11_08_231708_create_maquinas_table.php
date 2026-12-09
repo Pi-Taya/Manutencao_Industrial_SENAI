@@ -17,14 +17,11 @@ return new class extends Migration
             $table->unsignedBigInteger('id_fabricante');
             $table->unsignedBigInteger('id_status_maquina');
 
-            // Campos da Máquina (RF04)
+            // Campos da Máquina 
             $table->string('codigo_tag', 50)->unique();
             $table->string('nome_maquina', 100);
             $table->dateTime('data_aquisicao');
             $table->boolean('status')->default(true);
-            $table->unsignedTinyInteger('criticidade')
-                ->default(3)
-                ->comment('Escala de criticidade de 1 (muito baixa) a 5 (crítica).');
             $table->timestamps();
 
             // Declaração das Constraints
