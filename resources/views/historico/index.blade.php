@@ -1,11 +1,8 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Histórico de Máquinas - Auditoria</title>
-</head>
-<body class="bg-gray-100 text-gray-800 p-6">
+@extends('layouts.app')
+
+@section('title', 'Histórico - PITAYA Control')
+
+@section('content')
     <div class="max-w-7xl mx-auto bg-white shadow-md rounded-lg p-6">
         <div class="flex justify-between items-center mb-6">
             <div>
@@ -70,5 +67,4 @@
             {{ $registros->links() }}
         </div>
     </div>
-</body>
-</html>
+@endsection

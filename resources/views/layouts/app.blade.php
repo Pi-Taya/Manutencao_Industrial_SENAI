@@ -39,15 +39,6 @@
                         </a>
                     </li>
 
-                    @if(in_array($perfilAtual, ['Gestor', 'PCM', 'Técnico', 'Administrador']))
-                        <li data-nav-item data-nav-label="ordens de serviço">
-                            <a href="{{ route('ordens.index') }}" class="{{ request()->routeIs('ordens.*') ? 'active' : '' }}">
-                                <span class="nav-icon" aria-hidden="true">▤</span>
-                                <span>Ordens de Serviço</span>
-                            </a>
-                        </li>
-                    @endif
-
                     @if($perfilAtual === 'Técnico')
                         <li data-nav-item data-nav-label="máquinas máquinas cadastradas">
                             <a href="{{ route('maquinas.index') }}" class="{{ request()->routeIs('maquinas.*') ? 'active' : '' }}">
@@ -91,12 +82,22 @@
                                 </li>
                                 
                             </ul>
-                            <li class="nav-item"><!--Adicionado aqui para pecas-->
-                                <a href="{{ route('pecas.index') }}" class="{{ request()->routeIs('pecas.*') ? 'active' : '' }}">Peças / Estoque</a>
+                            
+                        </li>
+                    @endif
+
+                    @if(in_array($perfilAtual, ['Gestor', 'PCM', 'Técnico', 'Administrador']))
+                        <li data-nav-item data-nav-label="ordens de serviço">
+                            <a href="{{ route('ordens.index') }}" class="{{ request()->routeIs('ordens.*') ? 'active' : '' }}">
+                                <span class="nav-icon" aria-hidden="true">▤</span>
+                                <span>Ordens de Serviço</span>
+                            </a>
+                        </li>
+                        <li class="nav-item"><!--Adicionado aqui para pecas-->
+                            <a href="{{ route('pecas.index') }}" class="{{ request()->routeIs('pecas.*') ? 'active' : '' }}">Peças / Estoque</a>
                             </li>
-                            <li class="nav-item"><!--Adicionado aqui para histórico-->
-                                <a href="{{ route('historico.index') }}" class="{{ request()->routeIs('historico.*') ? 'active' : '' }}">Histórico</a>
-                            </li>
+                        <li class="nav-item"><!--Adicionado aqui para histórico-->
+                            <a href="{{ route('historico.index') }}" class="{{ request()->routeIs('historico.*') ? 'active' : '' }}">Histórico</a>
                         </li>
                     @endif
                 </ul>
