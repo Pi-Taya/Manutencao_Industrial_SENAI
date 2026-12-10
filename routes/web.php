@@ -79,4 +79,6 @@ Route::middleware(['auth'])->group(function () {
     //peçass
     Route::resource('pecas', PecaController::class);
 
+    Route::resource('historico', HistoricoMaquinaController::class);
+
 });

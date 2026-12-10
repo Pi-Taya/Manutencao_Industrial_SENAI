@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Histórico de Máquinas - Auditoria</title>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-gray-100 text-gray-800 p-6">
     <div class="max-w-7xl mx-auto bg-white shadow-md rounded-lg p-6">

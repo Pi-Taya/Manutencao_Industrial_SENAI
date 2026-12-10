@@ -26,7 +26,6 @@
                 <th>Setor</th>
                 <th>Fabricante</th>
                 <th>Data de Aquisição</th>
-                <th>Criticidade</th>
                 <th>Status</th>
                 <th>Ações</th>
             </tr>
@@ -40,9 +39,6 @@
                     <td>{{ $maquina->setor->nome_setor ?? 'N/A' }}</td>
                     <td>{{ $maquina->fabricante->nome_fabricante ?? 'N/A' }}</td>
                     <td>{{ $maquina->data_aquisicao?->format('d/m/Y') ?? 'N/A' }}</td>
-                    <td>
-                        <span class="badge badge-criticidade-{{ $maquina->criticidade }}">{{ $maquina->criticidade }} — {{ [1 => 'Muito Baixa', 2 => 'Baixa', 3 => 'Moderada', 4 => 'Alta', 5 => 'Crítica'][$maquina->criticidade] ?? 'N/A' }}</span>
-                    </td>
                     <td><span class="badge">{{ $maquina->statusMaquina->estado_da_maquina ?? 'N/A' }}</span></td>
                     <td>
                         <a class="table-link" href="{{ route('maquinas.show', $maquina->id_maquina) }}">Visualizar</a>

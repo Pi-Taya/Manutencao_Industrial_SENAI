@@ -18,7 +18,7 @@ use Carbon\Carbon;
 use App\Models\Peca;//usado para pecas
 use App\Models\StatusPeca;//usado para pecas
 use App\Models\Utiliza;//usado para pecas
-use Illuminate\Support\Facades\DB;//usado para pecas
+
 
 class OrdemServicoController extends Controller
 {
@@ -238,7 +238,7 @@ class OrdemServicoController extends Controller
             }
 
             $ordem->update($dadosAtualizacao);
-        });
+        };
 
         return redirect()->route('ordens.show', $ordem->id_ordem_servico)
             ->with('success', "Status da OS alterado para: {$novoStatus}");
