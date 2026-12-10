@@ -9,47 +9,37 @@ use App\Models\StatusPrioridade;
 use App\Models\StatusMaquina;
 use App\Models\ParecerTecnico;
 use App\Models\User;
+use App\Models\Armazena;
+use App\Models\HistoricoMaquina;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 use App\Models\Peca;//usado para pecas
 use App\Models\StatusPeca;//usado para pecas
 use App\Models\Utiliza;//usado para pecas
-use Illuminate\Support\Facades\DB;//usado para pecas
+
 
 class OrdemServicoController extends Controller
 {
-    /**
-     * Listagem de Ordens de Serviço
-     */
     public function index(Request $request)
     {
         $query = OrdemServico::with(['maquina', 'solicitante', 'tipoManutencao', 'prioridade', 'tecnicos']);
 
-        // Filtro por status da OS
         if ($request->filled('status')) {
             $query->where('status', $request->status);
         }
 
-        // Filtro por prioridade
         if ($request->filled('id_status_prioridade')) {
             $query->where('id_status_prioridade', $request->id_status_prioridade);
         }
 
-        // OS abertas/pendentes com prioridade Crítica entram no topo da listagem (RN02)
-        $ordens = $query
-            ->orderByRaw("CASE WHEN status NOT IN ('Concluída', 'Cancelada') AND id_status_prioridade = (SELECT id_status_prioridade FROM status_prioridades WHERE nome_prioridade = 'Crítica' LIMIT 1) THEN 0 ELSE 1 END")
-            ->orderBy('created_at', 'desc')
-            ->paginate(10);
-
+        $ordens = $query->orderBy('created_at', 'desc')->paginate(10)->withQueryString();
         $prioridades = StatusPrioridade::all();
 
         return view('ordens.index', compact('ordens', 'prioridades'));
     }
 
-    /**
-     * Formulário de Abertura de OS
-     */
     public function create()
     {
         $maquinas = Maquina::where('status', true)->get();
@@ -59,9 +49,6 @@ class OrdemServicoController extends Controller
         return view('ordens.create', compact('maquinas', 'tiposManutencao', 'prioridades'));
     }
 
-    /**
-     * Gravação da nova OS
-     */
     public function store(Request $request)
     {
         $request->validate([
@@ -69,10 +56,6 @@ class OrdemServicoController extends Controller
             'id_tipo_manutencao'   => 'required|exists:tipo_manutencaos,id_tipo_manutencao',
             'id_status_prioridade' => 'required|exists:status_prioridades,id_status_prioridade',
             'descricao_falha'      => 'required|string|max:255',
-            'parou_producao'       => 'nullable|boolean',
-            'id_chamado'           => 'nullable|integer|min:1',
-            'data_programada'      => 'nullable|date',
-            'observacoes_pcm'      => 'nullable|string',
         ]);
 
         $perfil = Auth::user()->perfil->tipo_perfil ?? '';
@@ -87,61 +70,59 @@ class OrdemServicoController extends Controller
         }
 
         $prioridade = StatusPrioridade::findOrFail($request->id_status_prioridade);
-
-        // Cálculo da previsão limite de atendimento (SLA)
         $horasSla = explode(':', $prioridade->tempo_limite_atendimento)[0] ?? 24;
-        $dataPrevisao = Carbon::now()->addHours((int)$horasSla);
+        $agora = Carbon::now();
+        $dataPrevisao = $agora->copy()->addHours((int)$horasSla);
+        $parouProducao = $request->boolean('parou_producao');
 
-        $parouProducao = $request->has('parou_producao');
+        $os = DB::transaction(function () use ($request, $agora, $dataPrevisao, $parouProducao) {
+            // 1. Criar a Ordem de Serviço
+            $novaOs = OrdemServico::create([
+                'id_maquina'           => $request->id_maquina,
+                'id_tipo_manutencao'   => $request->id_tipo_manutencao,
+                'id_usuario'           => Auth::id(),
+                'id_status_prioridade' => $request->id_status_prioridade,
+                'descricao_falha'      => $request->descricao_falha,
+                'parou_producao'       => $parouProducao,
+                'status'               => 'Aberta',
+                'data_abertura'        => $agora,
+                'data_previsao'        => $dataPrevisao,
+            ]);
 
-        // 1. Criar a Ordem de Serviço
-        $os = OrdemServico::create([
-            'id_maquina'           => $request->id_maquina,
-            'id_tipo_manutencao'   => $request->id_tipo_manutencao,
-            'id_usuario'           => Auth::id(),
-            'id_status_prioridade' => $request->id_status_prioridade,
-            'descricao_falha'      => $request->descricao_falha,
-            'parou_producao'       => $parouProducao,
-            'status'               => 'Aberta',
-            'data_abertura'        => Carbon::now(),
-            'data_previsao'        => $dataPrevisao,
-            'id_chamado'           => $podePlanejar ? $request->input('id_chamado') : null,
-            'data_programada'      => $podePlanejar ? $request->input('data_programada') : null,
-            'observacoes_pcm'      => $podePlanejar ? $request->input('observacoes_pcm') : null,
-        ]);
+            // 2. Gravar o registro inicial na Auditoria (Histórico de Máquinas)
+            $historico = HistoricoMaquina::create([
+                'data_modificacao' => $agora,
+                'status_anterior'  => 'Aberta',
+                'status_atual'     => 'Aberta',
+                'observacao'       => 'Abertura da OS: ' . $request->descricao_falha,
+            ]);
 
-        // 2. Regra de Negócio RN04: Atualiza a máquina para "Em Manutenção" se parou a produção
-        if ($parouProducao) {
-            $statusEmManutencao = StatusMaquina::where('estado_da_maquina', 'Em Manutenção')->first();
-            if ($statusEmManutencao) {
-                $maquina = Maquina::findOrFail($request->id_maquina);
-                $maquina->update(['id_status_maquina' => $statusEmManutencao->id_status_maquina]);
+            Armazena::create([
+                'id_ordem_servico' => $novaOs->id_ordem_servico,
+                'id_historico'     => $historico->id_historico,
+                'id_maquina'       => $novaOs->id_maquina,
+            ]);
+
+            // 3. Regra de Negócio RN04: Atualiza a máquina para "Em Manutenção" se parou a produção
+            if ($parouProducao) {
+                $statusEmManutencao = StatusMaquina::where('estado_da_maquina', 'Em Manutenção')->first();
+                if ($statusEmManutencao) {
+                    Maquina::where('id_maquina', $request->id_maquina)
+                        ->update(['id_status_maquina' => $statusEmManutencao->id_status_maquina]);
+                }
             }
-        }
+
+            return $novaOs;
+        });
 
         return redirect()->route('ordens.index')
             ->with('success', "Ordem de Serviço #{$os->id_ordem_servico} criada com sucesso!");
     }
 
-    /**
-     * Exibir detalhes completos da Ordem de Serviço e técnicos disponíveis (RF08)
-     */
     public function show($id)
     {
-        $ordem = OrdemServico::with([
-            'maquina.setor',
-            'solicitante',
-            'tipoManutencao',
-            'prioridade',
-            'tecnicos.turno',
-            'parecer.perfil'
-        ])->findOrFail($id);
+        $ordem = OrdemServico::with(['maquina.setor', 'solicitante', 'tipoManutencao', 'prioridade', 'tecnicos.turno'])->findOrFail($id);
 
-         //    --------------->                                                       Adicionado: carrega as peças já usadas nesta OS 'pecas'
-         $ordem = OrdemServico::with([ 'maquina.setor', 'solicitante', 'tipoManutencao', 'prioridade', 'tecnicos.turno', 'pecas' ])->findOrFail($id);
-
-
-        // Lista apenas usuários ativos com perfil Técnico para seleção na OS
         $tecnicosDisponiveis = User::whereHas('perfil', function ($q) {
             $q->where('tipo_perfil', 'Técnico');
         })->where('status', true)->get();
@@ -156,9 +137,6 @@ class OrdemServicoController extends Controller
         return view('ordens.show', compact('ordem', 'tecnicosDisponiveis', 'pecasDisponiveis'));
     }
 
-    /**
-     * Alocar ou atualizar técnicos na OS (RF08, RN03 e RN10)
-     */
     public function alocarTecnicos(Request $request, $id)
     {
         $request->validate([
@@ -213,7 +191,8 @@ class OrdemServicoController extends Controller
     public function atualizarStatus(Request $request, $id)
     {
         $request->validate([
-            'status' => 'required|in:Aberta,Aguardando Aprovação,Em Andamento,Aguardando Peça,Aguardando Validação,Concluída,Cancelada',
+            'status'     => 'required|in:Aberta,Aguardando Aprovação,Em Andamento,Aguardando Peça,Aguardando Validação,Concluída,Cancelada',
+            'observacao' => 'nullable|string|max:500',
         ]);
 
         $ordem = OrdemServico::with('tecnicos')->findOrFail($id);
@@ -257,9 +236,9 @@ class OrdemServicoController extends Controller
                     $ordem->maquina->update(['id_status_maquina' => $statusAtiva->id_status_maquina]);
                 }
             }
-        }
 
-        $ordem->update($dadosAtualizacao);
+            $ordem->update($dadosAtualizacao);
+        };
 
         return redirect()->route('ordens.show', $ordem->id_ordem_servico)
             ->with('success', "Status da OS alterado para: {$novoStatus}");

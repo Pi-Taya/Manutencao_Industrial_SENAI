@@ -11,6 +11,7 @@ use App\Http\Controllers\TipoManutencaoController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\PecaController;
 
+use App\Http\Controllers\HistoricoMaquinaController;
 // Rotas públicas de Autenticação
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login']);
@@ -77,5 +78,7 @@ Route::middleware(['auth'])->group(function () {
 
     //peçass
     Route::resource('pecas', PecaController::class);
+
+    Route::resource('historico', HistoricoMaquinaController::class);
 
 });
