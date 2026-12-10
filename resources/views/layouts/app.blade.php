@@ -89,6 +89,10 @@
                                 <li data-nav-item data-nav-label="gerenciar tipos de manutenção tipos manutenção">
                                     <a href="{{ route('tipos-manutencao.index') }}" class="{{ request()->routeIs('tipos-manutencao.*') ? 'active' : '' }}">Gerenciar Tipos de Manutenção</a>
                                 </li>
+                                
+                                <li class="nav-item"><!--Adicionado aqui para pecas-->
+                        <a href="{{ route('pecas.index') }}" class="{{ request()->routeIs('pecas.*') ? 'active' : '' }}">Peças / Estoque</a>
+                    </li>
                             </ul>
                         </li>
                     @endif

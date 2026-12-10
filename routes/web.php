@@ -9,11 +9,17 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\OrdemServicoController;
 use App\Http\Controllers\TipoManutencaoController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\PecaController;
 
 // Rotas públicas de Autenticação
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login']);
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+//Rotas publicas para pecas para adicionar e deletar novas pecas
+Route::post('ordens/{id}/pecas', [OrdemServicoController::class, 'adicionarPeca'])->name('ordens.pecas.store');
+Route::delete('ordens/pecas/{id_utiliza}', [OrdemServicoController::class, 'removerPeca'])->name('ordens.pecas.destroy');
+
 
 // Rotas Protegidas por Autenticação
 Route::middleware(['auth'])->group(function () {
@@ -68,5 +74,8 @@ Route::middleware(['auth'])->group(function () {
         Route::post('ordens/{id}/alocar-tecnicos', [OrdemServicoController::class, 'alocarTecnicos'])->name('ordens.alocar');
         Route::delete('ordens/{ordem}', [OrdemServicoController::class, 'destroy'])->name('ordens.destroy');
     });
+
+    //peçass
+    Route::resource('pecas', PecaController::class);
 
 });
