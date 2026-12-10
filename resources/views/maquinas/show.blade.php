@@ -43,10 +43,6 @@
             <th>Status:</th>
             <td><span class="badge">{{ $maquina->statusMaquina->estado_da_maquina ?? 'N/A' }}</span></td>
         </tr>
-        <tr>
-            <th>Criticidade:</th>
-            <td><span class="badge badge-criticidade-{{ $maquina->criticidade }}">{{ $maquina->criticidade }} — {{ [1 => 'Muito Baixa', 2 => 'Baixa', 3 => 'Moderada', 4 => 'Alta', 5 => 'Crítica'][$maquina->criticidade] ?? 'N/A' }}</span></td>
-        </tr>
     </table>
     </div>
 @endsection

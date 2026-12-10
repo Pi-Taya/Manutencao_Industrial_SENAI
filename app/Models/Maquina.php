@@ -21,7 +21,6 @@ class Maquina extends Model
         'nome_maquina',
         'data_aquisicao',
         'status',
-        'criticidade',
     ];
 
     protected function casts(): array

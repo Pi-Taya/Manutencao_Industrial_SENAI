@@ -90,10 +90,13 @@
                                     <a href="{{ route('tipos-manutencao.index') }}" class="{{ request()->routeIs('tipos-manutencao.*') ? 'active' : '' }}">Gerenciar Tipos de Manutenção</a>
                                 </li>
                                 
-                                <li class="nav-item"><!--Adicionado aqui para pecas-->
-                        <a href="{{ route('pecas.index') }}" class="{{ request()->routeIs('pecas.*') ? 'active' : '' }}">Peças / Estoque</a>
-                    </li>
                             </ul>
+                            <li class="nav-item"><!--Adicionado aqui para pecas-->
+                                <a href="{{ route('pecas.index') }}" class="{{ request()->routeIs('pecas.*') ? 'active' : '' }}">Peças / Estoque</a>
+                            </li>
+                            <li class="nav-item"><!--Adicionado aqui para histórico-->
+                                <a href="{{ route('historico.index') }}" class="{{ request()->routeIs('historico.*') ? 'active' : '' }}">Histórico</a>
+                            </li>
                         </li>
                     @endif
                 </ul>
