@@ -1,43 +1,15 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-    <meta charset="UTF-8">
-    <title>Cadastrar Máquina</title>
-    <style>
-        .modal {
-            display: none; 
-            position: fixed; 
-            z-index: 1000; 
-            left: 0; top: 0; 
-            width: 100%; height: 100%; 
-            background-color: rgba(0,0,0,0.5); 
-        }
-        .modal-content {
-            background-color: #fff; 
-            margin: 10% auto; 
-            padding: 20px; 
-            border-radius: 5px; 
-            width: 400px; 
-        }
-        .close {
-            float: right; 
-            font-size: 20px; 
-            font-weight: bold;
-            cursor: pointer;
-        }
-        .error-msg {
-            color: red;
-            font-size: 0.9em;
-            margin-top: 5px;
-        }
-    </style>
-</head>
-<body>
-    <h1>Cadastrar Nova Máquina</h1>
-    <a href="{{ route('maquinas.index') }}">Voltar à Lista de Máquinas</a>
+@extends('layouts.app')
+
+@section('title', 'Cadastrar máquina - PITAYA Control')
+
+@section('content')
+    <header class="page-header">
+        <h1>Cadastrar Nova Máquina</h1>
+        <a class="btn-secondary" href="{{ route('maquinas.index') }}">Voltar à Lista de Máquinas</a>
+    </header>
 
     @if ($errors->any())
-        <div style="color: red;">
+        <div class="alert alert-danger">
             <ul>
                 @foreach ($errors->all() as $error)
                     <li>{{ $error }}</li>
@@ -46,77 +18,77 @@
         </div>
     @endif
 
-    <form action="{{ route('maquinas.store') }}" method="POST" style="margin-top: 15px;">
+    <form action="{{ route('maquinas.store') }}" method="POST" class="card form-card">
         @csrf
 
-        <div>
-            <label for="codigo_tag">Código TAG *:</label><br>
+        <div class="form-field">
+            <label for="codigo_tag">Código TAG *:</label>
             <input type="text" id="codigo_tag" name="codigo_tag" value="{{ old('codigo_tag') }}" required>
         </div>
-        <br>
 
-        <div>
-            <label for="nome_maquina">Nome da Máquina *:</label><br>
+        <div class="form-field">
+            <label for="nome_maquina">Nome da Máquina *:</label>
             <input type="text" id="nome_maquina" name="nome_maquina" value="{{ old('nome_maquina') }}" required>
         </div>
-        <br>
 
-        <div>
-            <label for="id_modelo">Modelo *:</label><br>
-            <select id="id_modelo" name="id_modelo" required>
-                <option value="">Selecione o Modelo</option>
-                @foreach($modelos as $modelo)
-                    <option value="{{ $modelo->id_modelo }}" {{ old('id_modelo') == $modelo->id_modelo ? 'selected' : '' }}>
-                        {{ $modelo->nome_modelo }}
-                    </option>
-                @endforeach
-            </select>
-            @if(in_array(auth()->user()->perfil->tipo_perfil ?? '', ['Gestor', 'Administrador']))
-                <button type="button" onclick="openModal('modalModelo')">+ Novo Modelo</button>
-            @endif
+        <div class="form-field">
+            <label for="id_modelo">Modelo *:</label>
+            <div class="field-with-action">
+                <select id="id_modelo" name="id_modelo" required>
+                    <option value="">Selecione o Modelo</option>
+                    @foreach($modelos as $modelo)
+                        <option value="{{ $modelo->id_modelo }}" {{ old('id_modelo') == $modelo->id_modelo ? 'selected' : '' }}>
+                            {{ $modelo->nome_modelo }}
+                        </option>
+                    @endforeach
+                </select>
+                @if(in_array(auth()->user()->perfil->tipo_perfil ?? '', ['Gestor', 'Administrador']))
+                    <button class="btn-inline-action" type="button" onclick="openModal('modalModelo')">+ Novo Modelo</button>
+                @endif
+            </div>
         </div>
-        <br>
 
-        <div>
-            <label for="id_fabricante">Fabricante *:</label><br>
-            <select id="id_fabricante" name="id_fabricante" required>
-                <option value="">Selecione o Fabricante</option>
-                @foreach($fabricantes as $fabricante)
-                    <option value="{{ $fabricante->id_fabricante }}" {{ old('id_fabricante') == $fabricante->id_fabricante ? 'selected' : '' }}>
-                        {{ $fabricante->nome_fabricante }}
-                    </option>
-                @endforeach
-            </select>
-            @if(in_array(auth()->user()->perfil->tipo_perfil ?? '', ['Gestor', 'Administrador']))
-                <button type="button" onclick="openModal('modalFabricante')">+ Novo Fabricante</button>
-            @endif
+        <div class="form-field">
+            <label for="id_fabricante">Fabricante *:</label>
+            <div class="field-with-action">
+                <select id="id_fabricante" name="id_fabricante" required>
+                    <option value="">Selecione o Fabricante</option>
+                    @foreach($fabricantes as $fabricante)
+                        <option value="{{ $fabricante->id_fabricante }}" {{ old('id_fabricante') == $fabricante->id_fabricante ? 'selected' : '' }}>
+                            {{ $fabricante->nome_fabricante }}
+                        </option>
+                    @endforeach
+                </select>
+                @if(in_array(auth()->user()->perfil->tipo_perfil ?? '', ['Gestor', 'Administrador']))
+                    <button class="btn-inline-action" type="button" onclick="openModal('modalFabricante')">+ Novo Fabricante</button>
+                @endif
+            </div>
         </div>
-        <br>
 
-        <div>
-            <label for="data_aquisicao">Data de Aquisição *:</label><br>
+        <div class="form-field">
+            <label for="data_aquisicao">Data de Aquisição *:</label>
             <input type="date" id="data_aquisicao" name="data_aquisicao" value="{{ old('data_aquisicao') }}" required>
         </div>
-        <br>
 
-        <div>
-            <label for="id_setor">Setor *:</label><br>
-            <select id="id_setor" name="id_setor" required>
-                <option value="">Selecione o Setor</option>
-                @foreach($setores as $setor)
-                    <option value="{{ $setor->id_setor }}" {{ old('id_setor') == $setor->id_setor ? 'selected' : '' }}>
-                        {{ $setor->nome_setor }}
-                    </option>
-                @endforeach
-            </select>
-            @if(in_array(auth()->user()->perfil->tipo_perfil ?? '', ['Gestor', 'Administrador']))
-                <button type="button" onclick="openModal('modalSetor')">+ Novo Setor</button>
-            @endif
+        <div class="form-field">
+            <label for="id_setor">Setor *:</label>
+            <div class="field-with-action">
+                <select id="id_setor" name="id_setor" required>
+                    <option value="">Selecione o Setor</option>
+                    @foreach($setores as $setor)
+                        <option value="{{ $setor->id_setor }}" {{ old('id_setor') == $setor->id_setor ? 'selected' : '' }}>
+                            {{ $setor->nome_setor }}
+                        </option>
+                    @endforeach
+                </select>
+                @if(in_array(auth()->user()->perfil->tipo_perfil ?? '', ['Gestor', 'Administrador']))
+                    <button class="btn-inline-action" type="button" onclick="openModal('modalSetor')">+ Novo Setor</button>
+                @endif
+            </div>
         </div>
-        <br>
 
-        <div>
-            <label for="id_status_maquina">Status Inicial *:</label><br>
+        <div class="form-field">
+            <label for="id_status_maquina">Status Inicial *:</label>
             <select id="id_status_maquina" name="id_status_maquina" required>
                 <option value="">Selecione o Status</option>
                 @foreach($statuses as $status)
@@ -126,10 +98,22 @@
                 @endforeach
             </select>
         </div>
-        <br>
 
-        <button type="submit">Salvar Máquina</button>
-        <a href="{{ route('maquinas.index') }}">Cancelar</a>
+        <div class="form-field">
+            <label for="criticidade">Criticidade *:</label>
+            <select id="criticidade" name="criticidade" required>
+                @foreach([1 => 'Muito Baixa', 2 => 'Baixa', 3 => 'Moderada', 4 => 'Alta', 5 => 'Crítica'] as $valor => $rotulo)
+                    <option value="{{ $valor }}" {{ old('criticidade', 3) == $valor ? 'selected' : '' }}>
+                        {{ $valor }} — {{ $rotulo }}
+                    </option>
+                @endforeach
+            </select>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit">Salvar Máquina</button>
+            <a class="btn-secondary" href="{{ route('maquinas.index') }}">Cancelar</a>
+        </div>
     </form>
 
     @if(in_array(auth()->user()->perfil->tipo_perfil ?? '', ['Gestor', 'Administrador']))
@@ -190,6 +174,7 @@
             </div>
         </div>
 
+        @push('scripts')
         <script>
             function openModal(id) {
                 document.getElementById(id).style.display = 'block';
@@ -234,6 +219,6 @@
                 .catch(err => console.error('Erro na requisição:', err));
             }
         </script>
+        @endpush
     @endif
-</body>
-</html>
+@endsection
