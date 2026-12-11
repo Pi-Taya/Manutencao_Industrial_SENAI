@@ -10,9 +10,27 @@ class SetorController extends Controller
     /**
      * Exibe a listagem dos setores.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $setores = Setor::paginate(10);
+        $dadosValidados = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'status' => ['nullable', 'in:ativo,inativo'],
+        ]);
+
+        $consulta = Setor::query();
+        if (!empty($dadosValidados['search'])) {
+            $busca = $dadosValidados['search'];
+            $consulta->where(fn ($construtor) => $construtor
+                ->where('nome_setor', 'like', '%' . $busca . '%')
+                ->orWhere('descricao', 'like', '%' . $busca . '%'));
+        }
+        if (($dadosValidados['status'] ?? '') === 'ativo') {
+            $consulta->where('status', true);
+        } elseif (($dadosValidados['status'] ?? '') === 'inativo') {
+            $consulta->where('status', false);
+        }
+
+        $setores = $consulta->orderBy('nome_setor')->paginate(10)->withQueryString();
         return view('setores.index', compact('setores'));
     }
 
@@ -82,15 +100,21 @@ class SetorController extends Controller
      */
     public function destroy(string $id)
     {
+        return $this->alternarStatus(request()->merge(['status' => false]), $id);
+    }
+
+    public function alternarStatus(Request $request, string $id)
+    {
+        $dadosValidados = $request->validate(['status' => ['required', 'boolean']]);
         $setor = Setor::findOrFail($id);
-        
-        // Evita a exclusão se existirem máquinas associadas
-        if ($setor->maquinas()->exists()) {
-            return redirect()->route('setores.index')->with('error', 'Não é possível excluir um setor que possui máquinas associadas!');
+        $ativo = (bool) $dadosValidados['status'];
+
+        if (!$ativo && $setor->maquinas()->where('status', true)->exists()) {
+            return back()->with('error', 'Não é possível inativar o setor enquanto houver máquinas ativas vinculadas.');
         }
 
-        $setor->delete();
+        $setor->update(['status' => $ativo]);
 
-        return redirect()->route('setores.index')->with('success', 'Setor excluído com sucesso!');
+        return back()->with('success', $ativo ? 'Setor reativado com sucesso.' : 'Setor inativado com sucesso.');
     }
 }

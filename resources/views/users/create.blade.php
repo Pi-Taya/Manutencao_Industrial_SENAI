@@ -11,7 +11,7 @@
         </div>
     @endif
 
-    <form action="{{ route('users.store') }}" method="POST" class="card form-card">
+    <form action="{{ route('usuarios.store') }}" method="POST" class="card form-card">
         @csrf
         <div class="form-grid">
             <div class="form-field">
@@ -66,7 +66,7 @@
         </div>
         <div class="form-actions">
             <button type="submit">Cadastrar usuário</button>
-            <a class="btn-secondary" href="{{ route('users.index') }}">Cancelar</a>
+            <a class="btn-secondary" href="{{ route('usuarios.index') }}">Cancelar</a>
         </div>
     </form>
 @endsection

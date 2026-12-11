@@ -63,8 +63,8 @@
             @forelse($ordens as $os)
                 <tr>
                     <td><strong>#{{ $os->id_ordem_servico }}</strong></td>
-                    <td>{{ $os->maquina->nome_maquina ?? 'N/A' }}</td>
-                    <td>{{ $os->tipoManutencao->nome_manutencao ?? 'N/A' }}</td>
+                    <td>{{ $os->maquina->nome_maquina ?? 'Não informado' }}</td>
+                    <td>{{ $os->tipoManutencao->nome_manutencao ?? 'Não informado' }}</td>
                     <td><span class="badge {{ ($os->prioridade->nome_prioridade ?? '') === 'Crítica' ? 'badge-critical' : '' }}">{{ $os->prioridade->nome_prioridade ?? 'Padrão' }}</span></td>
                     <td>{{ $os->solicitante->nome_usuario ?? 'Sistema' }}</td>
                     <td>
@@ -80,7 +80,7 @@
                             <span class="badge badge-danger">Parada</span>
                         @endif
                     </td>
-                    <td>{{ $os->data_abertura?->format('d/m/Y H:i') ?? 'N/A' }}</td>
+                    <td>{{ $os->data_abertura?->format('d/m/Y H:i') ?? 'Não informado' }}</td>
                     <td>
                         <a class="table-link" href="{{ route('ordens.show', $os->id_ordem_servico) }}">Ver detalhes / gerenciar</a>
                     </td>

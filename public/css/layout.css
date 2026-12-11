@@ -92,7 +92,7 @@
 .nav-drawer-toggle {
     justify-content: flex-start;
     cursor: pointer;
-    text-transform: uppercase;
+    text-transform: none;
 }
 
 .hamburger-icon {

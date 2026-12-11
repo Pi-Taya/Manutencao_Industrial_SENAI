@@ -13,7 +13,7 @@ class Turno extends Model
 
     protected $fillable = ['nome_turno'];
 
-    public function users(): HasMany
+    public function usuarios(): HasMany
     {
         return $this->hasMany(User::class, 'id_turno', 'id_turno');
     }

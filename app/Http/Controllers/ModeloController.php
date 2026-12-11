@@ -8,21 +8,36 @@ use Illuminate\Http\Request;
 
 class ModeloController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $modelos = Modelo::with('fabricante')->paginate(10);
+        $dadosValidados = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'status' => ['nullable', 'in:ativo,inativo'],
+        ]);
+
+        $consulta = Modelo::with('fabricante');
+        if (!empty($dadosValidados['search'])) {
+            $consulta->where('nome_modelo', 'like', '%' . $dadosValidados['search'] . '%');
+        }
+        if (($dadosValidados['status'] ?? '') === 'ativo') {
+            $consulta->where('status', true);
+        } elseif (($dadosValidados['status'] ?? '') === 'inativo') {
+            $consulta->where('status', false);
+        }
+
+        $modelos = $consulta->orderBy('nome_modelo')->paginate(10)->withQueryString();
         return view('modelos.index', compact('modelos'));
     }
 
     public function create()
     {
-        $fabricantes = Fabricante::all();
+        $fabricantes = Fabricante::where('status', true)->orderBy('nome_fabricante')->get();
         return view('modelos.create', compact('fabricantes'));
     }
 
     public function store(Request $request)
     {
-        $request->validate([
+        $dadosValidados = $request->validate([
             'nome_modelo'   => 'required|string|max:100',
             'id_fabricante' => 'required|exists:fabricantes,id_fabricante',
             'especificacoes_tecnicas' => 'nullable|string',
@@ -31,7 +46,16 @@ class ModeloController extends Controller
             'id_fabricante.required' => 'Selecione um fabricante válido.',
         ]);
 
-        Modelo::create($request->all());
+        if (!Fabricante::whereKey($dadosValidados['id_fabricante'])->where('status', true)->exists()) {
+            return back()->withErrors(['id_fabricante' => 'Selecione um fabricante ativo.'])->withInput();
+        }
+
+        Modelo::create([
+            'nome_modelo' => $dadosValidados['nome_modelo'],
+            'id_fabricante' => $dadosValidados['id_fabricante'],
+            'especificacoes_tecnicas' => $dadosValidados['especificacoes_tecnicas'] ?? null,
+            'status' => true,
+        ]);
 
         return redirect()->route('modelos.index')->with('success', 'Modelo cadastrado com sucesso!');
     }
@@ -39,7 +63,10 @@ class ModeloController extends Controller
     public function edit(string $id)
     {
         $modelo = Modelo::findOrFail($id);
-        $fabricantes = Fabricante::all();
+        $fabricantes = Fabricante::where('status', true)
+            ->orWhere('id_fabricante', $modelo->id_fabricante)
+            ->orderBy('nome_fabricante')
+            ->get();
         return view('modelos.edit', compact('modelo', 'fabricantes'));
     }
 
@@ -47,7 +74,7 @@ class ModeloController extends Controller
     {
         $modelo = Modelo::findOrFail($id);
 
-        $request->validate([
+        $dadosValidados = $request->validate([
             'nome_modelo'   => 'required|string|max:100',
             'id_fabricante' => 'required|exists:fabricantes,id_fabricante',
             'especificacoes_tecnicas' => 'nullable|string',
@@ -56,21 +83,39 @@ class ModeloController extends Controller
             'id_fabricante.required' => 'Selecione um fabricante válido.',
         ]);
 
-        $modelo->update($request->all());
+        if (
+            (string) $dadosValidados['id_fabricante'] !== (string) $modelo->id_fabricante
+            && !Fabricante::whereKey($dadosValidados['id_fabricante'])->where('status', true)->exists()
+        ) {
+            return back()->withErrors(['id_fabricante' => 'Não é possível vincular o modelo a um fabricante inativo.'])->withInput();
+        }
+
+        $modelo->update([
+            'nome_modelo' => $dadosValidados['nome_modelo'],
+            'id_fabricante' => $dadosValidados['id_fabricante'],
+            'especificacoes_tecnicas' => $dadosValidados['especificacoes_tecnicas'] ?? null,
+        ]);
 
         return redirect()->route('modelos.index')->with('success', 'Modelo atualizado com sucesso!');
     }
 
     public function destroy(string $id)
     {
-        $modelo = Modelo::findOrFail($id);
+        return $this->alternarStatus(request()->merge(['status' => false]), $id);
+    }
 
-        if ($modelo->maquinas()->exists()) {
-            return redirect()->route('modelos.index')->with('error', 'Não é possível excluir um modelo vinculado a máquinas!');
+    public function alternarStatus(Request $request, string $id)
+    {
+        $dadosValidados = $request->validate(['status' => ['required', 'boolean']]);
+        $modelo = Modelo::findOrFail($id);
+        $ativo = (bool) $dadosValidados['status'];
+
+        if (!$ativo && $modelo->maquinas()->where('status', true)->exists()) {
+            return back()->with('error', 'Não é possível inativar o modelo enquanto houver máquinas ativas vinculadas.');
         }
 
-        $modelo->delete();
+        $modelo->update(['status' => $ativo]);
 
-        return redirect()->route('modelos.index')->with('success', 'Modelo excluído com sucesso!');
+        return back()->with('success', $ativo ? 'Modelo reativado com sucesso.' : 'Modelo inativado com sucesso.');
     }
 }

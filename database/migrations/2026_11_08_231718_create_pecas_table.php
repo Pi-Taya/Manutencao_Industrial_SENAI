@@ -17,6 +17,8 @@ return new class extends Migration
             $table->string('nome_peca', 100);
             $table->enum('unidade_medida', ['UN', 'KG', 'L', 'M', 'CX', 'PCT'])->default('UN');
             $table->integer('quantidade_estoque')->default(0);
+            $table->unsignedInteger('ponto_pedido')->default(0);
+            $table->string('localizacao', 80)->nullable();
             $table->boolean('status')->default(true);
             $table->timestamps();
         });

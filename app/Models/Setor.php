@@ -13,9 +13,14 @@ class Setor extends Model
 
     public $timestamps = false;
 
-    protected $fillable = ['nome_setor', 'descricao'];
+    protected $fillable = ['nome_setor', 'descricao', 'status'];
 
-    public function users(): HasMany
+    protected function casts(): array
+    {
+        return ['status' => 'boolean'];
+    }
+
+    public function usuarios(): HasMany
     {
         return $this->hasMany(User::class, 'id_setor', 'id_setor');
     }

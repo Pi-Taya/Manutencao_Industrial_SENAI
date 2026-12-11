@@ -17,6 +17,7 @@ return new class extends Migration
             $table->foreignId('id_fabricante')->constrained('fabricantes', 'id_fabricante')->onDelete('cascade');
             $table->text('especificacoes_tecnicas')->nullable();
             $table->integer('ano_modelo')->nullable();
+            $table->boolean('status')->default(true);
         });
     }
 

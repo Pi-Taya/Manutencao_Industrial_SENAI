@@ -6,10 +6,14 @@
     @php
         $usuarioLogado = Auth::user();
         $perfilUsuario = $usuarioLogado->perfil->tipo_perfil ?? '';
-        $isGestor = $perfilUsuario === 'Gestor';
+        $isGestor = in_array($perfilUsuario, ['Gestor', 'Administrador'], true);
         $isTecnicoAlocado = $ordem->tecnicos->contains('id_usuario', $usuarioLogado->id_usuario);
         $osConcluida = ($ordem->status === 'Concluída');
-        $podeExecutarOs = !$osConcluida && ($isGestor || ($perfilUsuario === 'Técnico' && $isTecnicoAlocado));
+        $osFinalizada = in_array($ordem->status, ['Concluída', 'Cancelada'], true);
+        $podeExecutarOs = !$osFinalizada && ($isGestor || ($perfilUsuario === 'Técnico' && $isTecnicoAlocado));
+        $podeGerenciarPecas = !$osFinalizada
+            && (in_array($perfilUsuario, ['Gestor', 'Administrador'], true)
+                || ($perfilUsuario === 'Técnico' && $isTecnicoAlocado));
     @endphp
 
     <header class="page-header">
@@ -19,6 +23,8 @@
 
     @if($osConcluida)
         <p class="alert alert-warning"><strong>Esta Ordem de Serviço está CONCLUÍDA e bloqueada para alterações.</strong></p>
+    @elseif($ordem->status === 'Cancelada')
+        <p class="alert alert-warning"><strong>Esta Ordem de Serviço está CANCELADA e bloqueada para alterações.</strong></p>
     @endif
 
     @if(session('success'))
@@ -27,6 +33,10 @@
 
     @if(session('error'))
         <p class="alert alert-danger"><strong>{{ session('error') }}</strong></p>
+    @endif
+
+    @if(session('warning'))
+        <p class="alert alert-warning"><strong>{{ session('warning') }}</strong></p>
     @endif
 
     @if($errors->any())
@@ -44,8 +54,8 @@
     <ul class="detail-list">
         <li><strong>Status Atual:</strong> {{ $ordem->status }}</li>
         <li><strong>Parou Produção:</strong> {{ $ordem->parou_producao ? 'SIM (Máquina Parada)' : 'NÃO' }}</li>
-        <li><strong>Prioridade:</strong> {{ $ordem->prioridade->nome_prioridade ?? 'N/A' }}</li>
-        <li><strong>Tipo de Manutenção:</strong> {{ $ordem->tipoManutencao->nome_manutencao ?? 'N/A' }}</li>
+        <li><strong>Prioridade:</strong> {{ $ordem->prioridade->nome_prioridade ?? 'Não informado' }}</li>
+        <li><strong>Tipo de Manutenção:</strong> {{ $ordem->tipoManutencao->nome_manutencao ?? 'Não informado' }}</li>
         @if($ordem->id_chamado)
             <li><strong>Chamado relacionado:</strong> #{{ $ordem->id_chamado }}</li>
         @endif
@@ -57,7 +67,12 @@
 
     <!-- Formulário de Alteração de Status -->
     @if($podeExecutarOs)
-        <form action="{{ route('ordens.status', $ordem->id_ordem_servico) }}" method="POST" class="card form-card action-form status-action-form">
+        <form action="{{ route('ordens.status', $ordem->id_ordem_servico) }}" method="POST" class="card form-card action-form status-action-form"
+            data-confirm-title="Concluir Ordem de Serviço"
+            data-confirm-message="Ao concluir, a OS e os vínculos de peças ficarão imutáveis no histórico. Deseja continuar?"
+            data-confirm-when-status="status"
+            data-confirm-when-value="Concluída"
+            data-confirm-accept="Concluir OS">
             @csrf
             @method('PATCH')
             <label for="status"><strong>Alterar Status da OS:</strong></label>
@@ -68,19 +83,83 @@
             </select>
             <button type="submit">Atualizar Status</button>
         </form>
-    @elseif(!$osConcluida)
+    @elseif(!$osFinalizada)
         <p><em>Somente técnicos alocados nesta OS ou gestores podem alterar o status.</em></p>
     @endif
     </section>
 
     <section class="card details-card">
+        <h2>Peças utilizadas</h2>
+        @if($ordem->pecas->isNotEmpty())
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead><tr><th>SKU</th><th>Peça</th><th>Quantidade</th>@if($podeGerenciarPecas)<th>Ação</th>@endif</tr></thead>
+                    <tbody>
+                        @foreach($ordem->pecas as $peca)
+                            <tr>
+                                <td>{{ $peca->codigo_item }}</td>
+                                <td>{{ $peca->nome_peca }}</td>
+                                <td>{{ $peca->pivot->quantidade_utilizada }} {{ $peca->unidade_medida }}</td>
+                                @if($podeGerenciarPecas)
+                                    <td>
+                                        <form action="{{ route('ordens.pecas.destroy', $peca->pivot->id_utiliza) }}" method="POST" class="inline-form"
+                                            data-confirm-title="Estornar peça"
+                                            data-confirm-message="Confirma o estorno? A quantidade retornará ao estoque e o movimento será registrado."
+                                            data-confirm-tone="danger"
+                                            data-confirm-accept="Estornar">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="btn-danger">Estornar</button>
+                                        </form>
+                                    </td>
+                                @endif
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @else
+            <p class="text-muted">Nenhuma peça vinculada a esta OS.</p>
+        @endif
+
+        @if($podeGerenciarPecas)
+            <form action="{{ route('ordens.pecas.store', $ordem->id_ordem_servico) }}" method="POST" class="card form-card action-form">
+                @csrf
+                <div class="form-grid">
+                    <div class="form-field">
+                        <label for="id_peca">Peça disponível</label>
+                        <select name="id_peca" id="id_peca" required>
+                            <option value="">Selecione uma peça</option>
+                            @foreach($pecasDisponiveis as $pecaDisponivel)
+                                <option value="{{ $pecaDisponivel->id_peca }}">
+                                    {{ $pecaDisponivel->codigo_item }} — {{ $pecaDisponivel->nome_peca }} ({{ $pecaDisponivel->quantidade_estoque }} {{ $pecaDisponivel->unidade_medida }})
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="form-field">
+                        <label for="quantidade_utilizada">Quantidade</label>
+                        <input type="number" name="quantidade_utilizada" id="quantidade_utilizada" min="1" step="1" value="1" required>
+                    </div>
+                </div>
+                @error('quantidade_utilizada')<p class="error-msg" role="alert">{{ $message }}</p>@enderror
+                @if($pecasDisponiveis->isEmpty())
+                    <p class="alert alert-warning">Não há peças ativas com saldo disponível.</p>
+                @else
+                    <button type="submit">Registrar consumo e baixar estoque</button>
+                @endif
+            </form>
+        @endif
+    </section>
+
+    <section class="card details-card">
     <h2>Dados do Equipamento e Tempos</h2>
     <ul class="detail-list">
-        <li><strong>Máquina:</strong> {{ $ordem->maquina->nome_maquina ?? 'N/A' }} (TAG: {{ $ordem->maquina->codigo_tag ?? 'N/A' }})</li>
-        <li><strong>Setor:</strong> {{ $ordem->maquina->setor->nome_setor ?? 'N/A' }}</li>
-        <li><strong>Solicitante:</strong> {{ $ordem->solicitante->nome_usuario ?? 'N/A' }}</li>
-        <li><strong>Data/Hora Abertura:</strong> {{ $ordem->data_abertura?->format('d/m/Y H:i') ?? 'N/A' }}</li>
-        <li><strong>Previsão Limite (SLA):</strong> {{ $ordem->data_previsao?->format('d/m/Y H:i') ?? 'N/A' }}</li>
+        <li><strong>Máquina:</strong> {{ $ordem->maquina->nome_maquina ?? 'Não informado' }} (TAG: {{ $ordem->maquina->codigo_tag ?? 'Não informado' }})</li>
+        <li><strong>Setor:</strong> {{ $ordem->maquina->setor->nome_setor ?? 'Não informado' }}</li>
+        <li><strong>Solicitante:</strong> {{ $ordem->solicitante->nome_usuario ?? 'Não informado' }}</li>
+        <li><strong>Data/Hora Abertura:</strong> {{ $ordem->data_abertura?->format('d/m/Y H:i') ?? 'Não informado' }}</li>
+        <li><strong>Previsão Limite (SLA):</strong> {{ $ordem->data_previsao?->format('d/m/Y H:i') ?? 'Não informado' }}</li>
         <li><strong>Início Atendimento:</strong> {{ $ordem->data_inicio_atendimento ? $ordem->data_inicio_atendimento->format('d/m/Y H:i') : 'Não iniciado' }}</li>
         <li><strong>Data Fechamento:</strong> {{ $ordem->data_fechamento ? $ordem->data_fechamento->format('d/m/Y H:i') : 'Em aberto' }}</li>
         @if(!is_null($ordem->tempo_parada_minutos))
@@ -105,7 +184,7 @@
     @endif
 
     <!-- Formulário para alocar técnicos -->
-    @if(!$osConcluida && $isGestor)
+    @if(!$osFinalizada && $isGestor)
         <form action="{{ route('ordens.alocar', $ordem->id_ordem_servico) }}" method="POST" class="card form-card action-form">
             @csrf
             <p><strong>Selecionar Técnicos Responsáveis:</strong></p>
@@ -131,8 +210,8 @@
 
     @if($ordem->parecer)
         <ul class="detail-list">
-            <li><strong>Registrado em:</strong> {{ $ordem->parecer->data_registro?->format('d/m/Y H:i') ?? 'N/A' }}</li>
-            <li><strong>Perfil Responsável:</strong> {{ $ordem->parecer->perfil->tipo_perfil ?? 'N/A' }}</li>
+            <li><strong>Registrado em:</strong> {{ $ordem->parecer->data_registro?->format('d/m/Y H:i') ?? 'Não informado' }}</li>
+            <li><strong>Perfil Responsável:</strong> {{ $ordem->parecer->perfil->tipo_perfil ?? 'Não informado' }}</li>
             <li><strong>Condição Pós-Reparo:</strong> <strong>{{ $ordem->parecer->condicao_pos_reparo }}</strong></li>
             <li><strong>Laudo Técnico:</strong> {{ $ordem->parecer->descricao_laudo }}</li>
         </ul>

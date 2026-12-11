@@ -25,23 +25,23 @@
         </tr>
         <tr>
             <th>Modelo:</th>
-            <td>{{ $maquina->modelo->nome_modelo ?? 'N/A' }}</td>
+            <td>{{ $maquina->modelo->nome_modelo ?? 'Não informado' }}</td>
         </tr>
         <tr>
             <th>Fabricante:</th>
-            <td>{{ $maquina->fabricante->nome_fabricante ?? 'N/A' }}</td>
+            <td>{{ $maquina->fabricante->nome_fabricante ?? 'Não informado' }}</td>
         </tr>
         <tr>
             <th>Setor:</th>
-            <td>{{ $maquina->setor->nome_setor ?? 'N/A' }}</td>
+            <td>{{ $maquina->setor->nome_setor ?? 'Não informado' }}</td>
         </tr>
         <tr>
             <th>Data de Aquisição:</th>
-            <td>{{ $maquina->data_aquisicao?->format('d/m/Y') ?? 'N/A' }}</td>
+            <td>{{ $maquina->data_aquisicao?->format('d/m/Y') ?? 'Não informado' }}</td>
         </tr>
         <tr>
             <th>Status:</th>
-            <td><span class="badge">{{ $maquina->statusMaquina->estado_da_maquina ?? 'N/A' }}</span></td>
+            <td><span class="badge">{{ $maquina->statusMaquina->estado_da_maquina ?? 'Não informado' }}</span></td>
         </tr>
     </table>
     </div>

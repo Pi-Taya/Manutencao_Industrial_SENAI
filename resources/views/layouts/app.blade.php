@@ -16,7 +16,7 @@
         $perfilAtual = $usuario->perfil->tipo_perfil ?? '';
         $cadastroAtivo = request()->routeIs(
             'maquinas.*',
-            'users.*',
+            'usuarios.*',
             'setores.*',
             'fabricantes.*',
             'modelos.*',
@@ -26,20 +26,31 @@
 
     <div class="app-shell">
         <aside class="sidebar">
-            <a class="sidebar-logo" href="{{ route('dashboard') }}" aria-label="PITAYA Control - Painel Geral">
+            <a class="sidebar-logo"
+                href="{{ route($perfilAtual === 'Operador' ? 'chamados.aguardando' : 'painel') }}"
+                aria-label="PITAYA Control - Painel Geral">
                 <img src="{{ asset('images/logo_pitaya.png') }}" alt="PITAYA Control">
             </a>
 
             <nav aria-label="Navegação principal">
                 <ul>
-                    <li data-nav-item data-nav-label="painel geral dashboard">
-                        <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">
-                            <span class="nav-icon" aria-hidden="true">⌂</span>
-                            <span>Painel Geral</span>
-                        </a>
-                    </li>
+                    @if(in_array($perfilAtual, ['Administrador', 'Gestor', 'PCM', 'Técnico']))
+                        <li data-nav-item data-nav-label="painel geral">
+                            <a href="{{ route('painel') }}" class="{{ request()->routeIs('painel') ? 'active' : '' }}">
+                                <span class="nav-icon" aria-hidden="true">⌂</span>
+                                <span>Painel Geral</span>
+                            </a>
+                        </li>
+                    @else
+                        <li data-nav-item data-nav-label="central de chamados chamados">
+                            <a href="{{ route('chamados.aguardando') }}" class="{{ request()->routeIs('chamados.*') ? 'active' : '' }}">
+                                <span class="nav-icon" aria-hidden="true">▤</span>
+                                <span>Central de Chamados</span>
+                            </a>
+                        </li>
+                    @endif
 
-                    @if($perfilAtual === 'Técnico')
+                    @if(in_array($perfilAtual, ['Técnico', 'PCM']))
                         <li data-nav-item data-nav-label="máquinas máquinas cadastradas">
                             <a href="{{ route('maquinas.index') }}" class="{{ request()->routeIs('maquinas.*') ? 'active' : '' }}">
                                 <span class="nav-icon" aria-hidden="true">⚙</span>
@@ -66,7 +77,7 @@
                                     <a href="{{ route('maquinas.index') }}" class="{{ request()->routeIs('maquinas.*') ? 'active' : '' }}">Máquinas Cadastradas</a>
                                 </li>
                                 <li data-nav-item data-nav-label="gerenciamento de usuários usuários">
-                                    <a href="{{ route('users.index') }}" class="{{ request()->routeIs('users.*') ? 'active' : '' }}">Gerenciamento de Usuários</a>
+                                    <a href="{{ route('usuarios.index') }}" class="{{ request()->routeIs('usuarios.*') ? 'active' : '' }}">Gerenciamento de Usuários</a>
                                 </li>
                                 <li data-nav-item data-nav-label="gerenciar setores setores">
                                     <a href="{{ route('setores.index') }}" class="{{ request()->routeIs('setores.*') ? 'active' : '' }}">Gerenciar Setores</a>
@@ -80,9 +91,9 @@
                                 <li data-nav-item data-nav-label="gerenciar tipos de manutenção tipos manutenção">
                                     <a href="{{ route('tipos-manutencao.index') }}" class="{{ request()->routeIs('tipos-manutencao.*') ? 'active' : '' }}">Gerenciar Tipos de Manutenção</a>
                                 </li>
-                                
+
                             </ul>
-                            
+
                         </li>
                     @endif
 
@@ -93,13 +104,28 @@
                                 <span>Ordens de Serviço</span>
                             </a>
                         </li>
-                        <li class="nav-item"><!--Adicionado aqui para pecas-->
-                            <a href="{{ route('pecas.index') }}" class="{{ request()->routeIs('pecas.*') ? 'active' : '' }}">Peças / Estoque</a>
+                        @if(in_array($perfilAtual, ['Administrador', 'Gestor', 'PCM']))
+                            <li data-nav-item data-nav-label="peças estoque">
+                                <a href="{{ route('pecas.index') }}" class="{{ request()->routeIs('pecas.*') ? 'active' : '' }}">
+                                    <span class="nav-icon" aria-hidden="true">▦</span>
+                                    <span>Peças / Estoque</span>
+                                </a>
                             </li>
-                        <li class="nav-item"><!--Adicionado aqui para histórico-->
-                            <a href="{{ route('historico.index') }}" class="{{ request()->routeIs('historico.*') ? 'active' : '' }}">Histórico</a>
+                        @endif
+                        <li data-nav-item data-nav-label="histórico de máquinas">
+                            <a href="{{ route('historico.index') }}" class="{{ request()->routeIs('historico.*') ? 'active' : '' }}">
+                                <span class="nav-icon" aria-hidden="true">◷</span>
+                                <span>Histórico de Máquinas</span>
+                            </a>
                         </li>
                     @endif
+
+                    <li data-nav-item data-nav-label="ajuda perguntas frequentes">
+                        <a href="{{ route('ajuda.index') }}" class="{{ request()->routeIs('ajuda.*') ? 'active' : '' }}">
+                            <span class="nav-icon" aria-hidden="true">?</span>
+                            <span>Ajuda / Perguntas frequentes</span>
+                        </a>
+                    </li>
                 </ul>
             </nav>
 
@@ -116,9 +142,12 @@
                     {{ \Illuminate\Support\Str::upper($usuario->nome_usuario) }} / ID{{ $usuario->id_usuario }}
                 </div>
                 <div class="topbar-account">
-                    <form action="{{ route('logout') }}" method="POST">
+                    <form action="{{ route('logout') }}" method="POST"
+                        data-confirm-title="Sair do sistema"
+                        data-confirm-message="Deseja realmente sair do sistema?"
+                        data-confirm-accept="Sair">
                         @csrf
-                        <button type="submit" class="button">LOGOUT</button>
+                        <button type="submit" class="button">Sair</button>
                     </form>
                     <span class="online-indicator" role="img" aria-label="Usuário online"></span>
                     <span class="user-avatar" aria-hidden="true">{{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($usuario->nome_usuario, 0, 1)) }}</span>
@@ -131,55 +160,56 @@
         </div>
     </div>
 
+    @include('components.confirm-modal')
     @stack('scripts')
     <script>
         (() => {
-            const toggle = document.getElementById('cadastro-menu-toggle');
-            const menu = document.getElementById('cadastro-menu');
-            const search = document.getElementById('sidebar-search');
-            const setMenuOpen = (isOpen) => {
-                if (!toggle || !menu) {
+            const botaoCadastro = document.getElementById('cadastro-menu-toggle');
+            const menuCadastro = document.getElementById('cadastro-menu');
+            const busca = document.getElementById('sidebar-search');
+            const definirEstadoMenuCadastro = (aberto) => {
+                if (!botaoCadastro || !menuCadastro) {
                     return;
                 }
 
-                toggle.setAttribute('aria-expanded', String(isOpen));
-                menu.classList.toggle('is-open', isOpen);
+                botaoCadastro.setAttribute('aria-expanded', String(aberto));
+                menuCadastro.classList.toggle('is-open', aberto);
             };
 
-            if (toggle && menu) {
-                toggle.addEventListener('click', () => {
-                    setMenuOpen(toggle.getAttribute('aria-expanded') !== 'true');
+            if (botaoCadastro && menuCadastro) {
+                botaoCadastro.addEventListener('click', () => {
+                    definirEstadoMenuCadastro(botaoCadastro.getAttribute('aria-expanded') !== 'true');
                 });
 
-                document.addEventListener('click', (event) => {
-                    if (!toggle.contains(event.target) && !menu.contains(event.target)) {
-                        setMenuOpen(false);
+                document.addEventListener('click', (evento) => {
+                    if (!botaoCadastro.contains(evento.target) && !menuCadastro.contains(evento.target)) {
+                        definirEstadoMenuCadastro(false);
                     }
                 });
 
-                document.addEventListener('keydown', (event) => {
-                    if (event.key === 'Escape') {
-                        setMenuOpen(false);
+                document.addEventListener('keydown', (evento) => {
+                    if (evento.key === 'Escape') {
+                        definirEstadoMenuCadastro(false);
                     }
                 });
             }
 
-            if (search) {
-                const normalize = (value) => value
+            if (busca) {
+                const normalizar = (valor) => valor
                     .normalize('NFD')
                     .replace(/[\u0300-\u036f]/g, '')
                     .toLocaleLowerCase('pt-BR')
                     .trim();
 
-                search.addEventListener('input', () => {
-                    const term = normalize(search.value);
-                    document.querySelectorAll('[data-nav-item]').forEach((item) => {
-                        const label = normalize(item.dataset.navLabel || item.textContent);
-                        item.hidden = term !== '' && !label.includes(term);
+                busca.addEventListener('input', () => {
+                    const termo = normalizar(busca.value);
+                    document.querySelectorAll('[data-nav-item]').forEach((itemNavegacao) => {
+                        const rotulo = normalizar(itemNavegacao.dataset.navLabel || itemNavegacao.textContent);
+                        itemNavegacao.hidden = termo !== '' && !rotulo.includes(termo);
                     });
 
-                    if (term !== '') {
-                        setMenuOpen(true);
+                    if (termo !== '') {
+                        definirEstadoMenuCadastro(true);
                     }
                 });
             }

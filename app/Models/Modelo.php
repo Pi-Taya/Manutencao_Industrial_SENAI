@@ -18,12 +18,13 @@ class Modelo extends Model
         'nome_modelo', 
         'id_fabricante', 
         'especificacoes_tecnicas',
-        'ano_modelo'
+        'ano_modelo',
+        'status',
     ];
 
     protected function casts(): array
     {
-        return ['ano_modelo' => 'integer'];
+        return ['ano_modelo' => 'integer', 'status' => 'boolean'];
     }
 
     /**

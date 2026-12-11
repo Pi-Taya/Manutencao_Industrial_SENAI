@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login - PITAYA Control</title>
+    <title>Entrar - PITAYA Control</title>
     <link rel="icon" type="image/png" href="{{ asset('images/favicon.png') }}">
     <link rel="shortcut icon" type="image/png" href="{{ asset('images/favicon.png') }}">
     <link rel="stylesheet" href="{{ asset('css/global.css') }}">
@@ -17,10 +17,16 @@
 
         <section class="auth-form-panel" aria-labelledby="login-title">
             <div class="auth-form-content">
-                <h1 id="login-title">Login</h1>
+                <h1 id="login-title">Entrar</h1>
 
                 <form action="{{ route('login') }}" method="POST">
                     @csrf
+                    @if(session('status'))
+                        <div class="alert alert-success" role="status">{{ session('status') }}</div>
+                    @endif
+                    @if(session('info'))
+                        <div class="alert alert-warning" role="status">{{ session('info') }}</div>
+                    @endif
                     <div class="form-field">
                         <label for="email">E-mail</label>
                         <input
@@ -53,6 +59,7 @@
                     </div>
                     <button type="submit" class="button">Entrar</button>
                 </form>
+                <a class="auth-recovery-link" href="{{ route('password.request') }}">Esqueci minha senha / Recuperar acesso</a>
             </div>
         </section>
     </main>

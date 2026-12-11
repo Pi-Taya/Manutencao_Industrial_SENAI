@@ -29,10 +29,17 @@ return new class extends Migration
             $table->foreign('id_turno')->references('id_turno')->on('turnos')->onDelete('cascade');
             $table->foreign('id_setor')->references('id_setor')->on('setores')->onDelete('cascade');
         });
+
+        Schema::create('password_reset_tokens', function (Blueprint $table) {
+            $table->string('email')->primary();
+            $table->string('token');
+            $table->timestamp('created_at')->nullable();
+        });
     }
 
     public function down(): void
     {
+        Schema::dropIfExists('password_reset_tokens');
         Schema::dropIfExists('users');
     }
 };

@@ -11,7 +11,7 @@
         </div>
     @endif
 
-    <form action="{{ route('users.update', $usuario->id_usuario) }}" method="POST" class="card form-card">
+    <form action="{{ route('usuarios.update', $usuario->id_usuario) }}" method="POST" class="card form-card">
         @csrf
         @method('PUT')
         <div class="form-grid">
@@ -59,17 +59,10 @@
                     @endforeach
                 </select>
             </div>
-            <div class="form-field">
-                <label for="status">Status *</label>
-                <select id="status" name="status" required>
-                    <option value="1" {{ old('status', $usuario->status) == 1 ? 'selected' : '' }}>Ativo</option>
-                    <option value="0" {{ old('status', $usuario->status) == 0 ? 'selected' : '' }}>Inativo</option>
-                </select>
-            </div>
         </div>
         <div class="form-actions">
             <button type="submit">Atualizar usuário</button>
-            <a class="btn-secondary" href="{{ route('users.index') }}">Cancelar</a>
+            <a class="btn-secondary" href="{{ route('usuarios.index') }}">Cancelar</a>
         </div>
     </form>
 @endsection

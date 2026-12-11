@@ -35,12 +35,12 @@
 
             $agendaPorDia = $ordensProgramadas->groupBy(fn ($ordem) => $ordem->data_programada->day);
 
-            $criticasQuery = \App\Models\OrdemServico::query()
+            $consultaCriticas = \App\Models\OrdemServico::query()
                 ->whereNotIn('status', ['Concluída', 'Cancelada'])
-                ->whereHas('prioridade', fn ($query) => $query->where('nome_prioridade', 'Crítica'));
+                ->whereHas('prioridade', fn ($consulta) => $consulta->where('nome_prioridade', 'Crítica'));
 
-            $quantidadeOsCriticas = (clone $criticasQuery)->count();
-            $osCriticasPendentes = (clone $criticasQuery)
+            $quantidadeOsCriticas = (clone $consultaCriticas)->count();
+            $osCriticasPendentes = (clone $consultaCriticas)
                 ->with('maquina')
                 ->orderBy('data_abertura')
                 ->limit(5)
@@ -52,7 +52,7 @@
         <h1>Painel Geral</h1>
         <p class="text-muted">
             Bem-vindo, {{ Auth::user()->nome_usuario }}.
-            Perfil: <strong>{{ $perfilAtual ?: 'N/A' }}</strong>
+            Perfil: <strong>{{ $perfilAtual ?: 'Não informado' }}</strong>
         </p>
     </header>
 
@@ -154,7 +154,7 @@
         @endif
 
         @if(in_array($perfilAtual, ['Gestor', 'Administrador']))
-            <a href="{{ route('users.index') }}">Usuários</a>
+            <a href="{{ route('usuarios.index') }}">Usuários</a>
             <a href="{{ route('setores.index') }}">Setores</a>
             <a href="{{ route('fabricantes.index') }}">Fabricantes</a>
             <a href="{{ route('modelos.index') }}">Modelos</a>

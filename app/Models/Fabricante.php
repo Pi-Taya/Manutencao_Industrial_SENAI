@@ -13,10 +13,20 @@ class Fabricante extends Model
 
     public $timestamps = false;
 
-    protected $fillable = ['nome_fabricante'];
+    protected $fillable = ['nome_fabricante', 'status'];
+
+    protected function casts(): array
+    {
+        return ['status' => 'boolean'];
+    }
 
     public function maquinas(): HasMany
     {
         return $this->hasMany(Maquina::class, 'id_fabricante', 'id_fabricante');
+    }
+
+    public function modelos(): HasMany
+    {
+        return $this->hasMany(Modelo::class, 'id_fabricante', 'id_fabricante');
     }
 }

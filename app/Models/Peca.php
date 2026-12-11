@@ -18,6 +18,8 @@ class Peca extends Model
         'nome_peca',
         'unidade_medida',
         'quantidade_estoque',
+        'ponto_pedido',
+        'localizacao',
         'status',
     ];
 
@@ -25,6 +27,7 @@ class Peca extends Model
     {
         return [
             'quantidade_estoque' => 'integer',
+            'ponto_pedido' => 'integer',
             'status' => 'boolean',
         ];
     }

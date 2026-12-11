@@ -14,6 +14,7 @@ return new class extends Migration
         Schema::create('fabricantes', function (Blueprint $table) {
             $table->id('id_fabricante');
             $table->string('nome_fabricante', 100);
+            $table->boolean('status')->default(true);
             $table->timestamps();
         });
     }

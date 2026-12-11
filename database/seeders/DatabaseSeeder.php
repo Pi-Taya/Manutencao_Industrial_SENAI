@@ -20,7 +20,7 @@ class DatabaseSeeder extends Seeder
     use WithoutModelEvents;
 
     /**
-     * Seed the application's database.
+     * Popula o banco de dados da aplicação.
      */
     public function run(): void
     {
@@ -50,26 +50,26 @@ class DatabaseSeeder extends Seeder
             ['nome_prioridade' => 'Crítica', 'tempo_limite_atendimento' => '01:00:00'],
         ];
 
-        foreach ($prioridades as $p) {
+        foreach ($prioridades as $prioridade) {
             StatusPrioridade::firstOrCreate(
-                ['nome_prioridade' => $p['nome_prioridade']],
-                ['tempo_limite_atendimento' => $p['tempo_limite_atendimento']]
+                ['nome_prioridade' => $prioridade['nome_prioridade']],
+                ['tempo_limite_atendimento' => $prioridade['tempo_limite_atendimento']]
             );
         }
 
         // 6. Fabricantes
-        $fabRomi    = Fabricante::firstOrCreate(['nome_fabricante' => 'Romi']);
-        $fabSiemens = Fabricante::firstOrCreate(['nome_fabricante' => 'Siemens']);
-        $fabKuka    = Fabricante::firstOrCreate(['nome_fabricante' => 'Kuka']);
+        $fabricanteRomi    = Fabricante::firstOrCreate(['nome_fabricante' => 'Romi']);
+        $fabricanteSiemens = Fabricante::firstOrCreate(['nome_fabricante' => 'Siemens']);
+        $fabricanteKuka    = Fabricante::firstOrCreate(['nome_fabricante' => 'Kuka']);
         Fabricante::firstOrCreate(['nome_fabricante' => 'WEG']);
         Fabricante::firstOrCreate(['nome_fabricante' => 'Bosch']);
 
         // 7. Modelos (com id_fabricante vinculado)
         $modelos = [
-            ['nome_modelo' => 'Torno CNC Galaxy', 'ano_modelo' => 2022, 'id_fabricante' => $fabRomi->id_fabricante],
-            ['nome_modelo' => 'Centro de Usinagem Discovery', 'ano_modelo' => 2021, 'id_fabricante' => $fabRomi->id_fabricante],
-            ['nome_modelo' => 'Prensa Hidráulica PH-100', 'ano_modelo' => 2020, 'id_fabricante' => $fabSiemens->id_fabricante],
-            ['nome_modelo' => 'Robô Articulado KR6', 'ano_modelo' => 2023, 'id_fabricante' => $fabKuka->id_fabricante],
+            ['nome_modelo' => 'Torno CNC Galaxy', 'ano_modelo' => 2022, 'id_fabricante' => $fabricanteRomi->id_fabricante],
+            ['nome_modelo' => 'Centro de Usinagem Discovery', 'ano_modelo' => 2021, 'id_fabricante' => $fabricanteRomi->id_fabricante],
+            ['nome_modelo' => 'Prensa Hidráulica PH-100', 'ano_modelo' => 2020, 'id_fabricante' => $fabricanteSiemens->id_fabricante],
+            ['nome_modelo' => 'Robô Articulado KR6', 'ano_modelo' => 2023, 'id_fabricante' => $fabricanteKuka->id_fabricante],
         ];
 
         foreach ($modelos as $modelo) {
@@ -94,24 +94,24 @@ class DatabaseSeeder extends Seeder
             ['nome_setor' => 'Controle de Qualidade', 'descricao' => 'Laboratório de testes e metrologia'],
         ];
 
-        foreach ($setores as $s) {
+        foreach ($setores as $setor) {
             Setor::firstOrCreate(
-                ['nome_setor' => $s['nome_setor']],
-                ['descricao' => $s['descricao']]
+                ['nome_setor' => $setor['nome_setor']],
+                ['descricao' => $setor['descricao']]
             );
         }
 
         // 9. Busca de Referências
         $setorManutencao = Setor::where('nome_setor', 'Manutenção')->firstOrFail();
-        $turno           = Turno::where('nome_turno', '1º Turno')->firstOrFail();
-        $perfilAdmin     = Perfil::where('tipo_perfil', 'Administrador')->firstOrFail();
+        $turnoPadrao = Turno::where('nome_turno', '1º Turno')->firstOrFail();
+        $perfilAdministrador = Perfil::where('tipo_perfil', 'Administrador')->firstOrFail();
 
         // 10. Administrador Padrão do Sistema (Único Admin Inicial)
         User::updateOrCreate(
             ['email' => 'admin@manutencao.test'],
             [
-                'id_perfil'     => $perfilAdmin->id_perfil,
-                'id_turno'      => $turno->id_turno,
+                'id_perfil'     => $perfilAdministrador->id_perfil,
+                'id_turno'      => $turnoPadrao->id_turno,
                 'id_setor'      => $setorManutencao->id_setor,
                 'nome_usuario'  => 'Administrador do Sistema',
                 'senha'         => Hash::make('password'),

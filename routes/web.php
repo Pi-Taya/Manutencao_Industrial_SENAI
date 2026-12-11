@@ -10,75 +10,79 @@ use App\Http\Controllers\OrdemServicoController;
 use App\Http\Controllers\TipoManutencaoController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\PecaController;
-
 use App\Http\Controllers\HistoricoMaquinaController;
-// Rotas públicas de Autenticação
-Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-Route::post('/login', [AuthController::class, 'login']);
-Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
-//Rotas publicas para pecas para adicionar e deletar novas pecas
-Route::post('ordens/{id}/pecas', [OrdemServicoController::class, 'adicionarPeca'])->name('ordens.pecas.store');
-Route::delete('ordens/pecas/{id_utiliza}', [OrdemServicoController::class, 'removerPeca'])->name('ordens.pecas.destroy');
+Route::middleware('guest')->group(function () {
+    Route::get('/entrar', [AuthController::class, 'exibirLogin'])->name('login');
+    Route::post('/entrar', [AuthController::class, 'autenticar'])->name('login.store');
+    Route::get('/recuperar-senha', [AuthController::class, 'exibirRecuperacaoSenha'])->name('password.request');
+    Route::post('/recuperar-senha', [AuthController::class, 'solicitarRedefinicaoSenha'])->name('password.email');
+    Route::get('/redefinir-senha/{token}', [AuthController::class, 'exibirRedefinicaoSenha'])->name('password.reset');
+    Route::post('/redefinir-senha', [AuthController::class, 'redefinirSenha'])->name('password.update');
+});
 
+Route::post('/sair', [AuthController::class, 'sair'])
+    ->middleware('auth')
+    ->name('logout');
 
-// Rotas Protegidas por Autenticação
 Route::middleware(['auth'])->group(function () {
-
-    // Painel Geral: Acesso para Administrador, Gestor, PCM e Técnico (Operador = Não)
     Route::middleware(['perfil:Administrador,Gestor,PCM,Técnico'])->group(function () {
-        Route::get('/', function () {
-            return view('dashboard');
-        })->name('dashboard');
+        Route::get('/', fn () => redirect()->route('painel'))->name('dashboard');
+        Route::view('/painel', 'dashboard')->name('painel');
     });
 
-    // Rota provisória para o Operador enquanto o módulo de Chamados não é integrado
     Route::middleware(['perfil:Administrador,Gestor,PCM,Técnico,Operador'])->group(function () {
-        Route::get('/chamados-aguardando', function () {
-            return 'Área do Operador — Módulo de Chamados em desenvolvimento.';
-        })->name('chamados.aguardando');
+        Route::get('/chamados-aguardando', fn () => 'Área do Operador — Módulo de Chamados em desenvolvimento.')
+            ->name('chamados.aguardando');
+        Route::view('/perguntas-frequentes', 'faqs.index')->name('ajuda.index');
     });
 
-    // Módulo Cadastro (Somente Administrador e Gestor)
     Route::middleware(['perfil:Gestor,Administrador'])->group(function () {
-        Route::resource('setores', SetorController::class);
-        Route::resource('fabricantes', FabricanteController::class);
-        Route::resource('modelos', ModeloController::class);
-        Route::resource('tipos-manutencao', TipoManutencaoController::class)->except(['show']);
-        
-        // Gestão de Usuários
-        Route::resource('users', UserController::class)->only(['index', 'create', 'store', 'show', 'edit', 'update']);
+        Route::resource('setores', SetorController::class)->except(['show', 'destroy']);
+        Route::patch('setores/{id}/status', [SetorController::class, 'alternarStatus'])->name('setores.status');
 
-        // Cadastro, edição e exclusão de máquinas
-        Route::resource('maquinas', MaquinaController::class)->except(['index', 'show']);
+        Route::resource('fabricantes', FabricanteController::class)->except(['show', 'destroy']);
+        Route::patch('fabricantes/{id}/status', [FabricanteController::class, 'alternarStatus'])->name('fabricantes.status');
+
+        Route::resource('modelos', ModeloController::class)->except(['show', 'destroy']);
+        Route::patch('modelos/{id}/status', [ModeloController::class, 'alternarStatus'])->name('modelos.status');
+
+        Route::resource('tipos-manutencao', TipoManutencaoController::class)->except(['show', 'destroy']);
+        Route::patch('tipos-manutencao/{id}/status', [TipoManutencaoController::class, 'alternarStatus'])->name('tipos-manutencao.status');
+
+        Route::resource('usuarios', UserController::class)->only(['index', 'create', 'store', 'show', 'edit', 'update']);
+        Route::patch('usuarios/{id}/status', [UserController::class, 'alternarStatus'])->name('usuarios.status');
+
+        Route::resource('maquinas', MaquinaController::class)->except(['index', 'show', 'destroy']);
+        Route::patch('maquinas/{id}/status', [MaquinaController::class, 'alternarStatus'])->name('maquinas.status');
     });
 
-    // Consulta de máquinas (Gestor, Administrador, PCM e Técnico)
     Route::middleware(['perfil:Técnico,PCM,Gestor,Administrador'])->group(function () {
         Route::resource('maquinas', MaquinaController::class)->only(['index', 'show']);
     });
 
-    // Ordens de Serviço - Consulta e Abertura (Administrador, Gestor, PCM e Técnico; Operador = Não)
     Route::middleware(['perfil:Administrador,Gestor,PCM,Técnico'])->group(function () {
-        Route::resource('ordens', OrdemServicoController::class)
-            ->only(['index', 'create', 'store', 'show']);
+        Route::resource('ordens', OrdemServicoController::class)->only(['index', 'create', 'store', 'show']);
     });
 
-    // Ordens de Serviço - Execução Técnica e Parecer (Técnico e Gestor)
     Route::middleware(['perfil:Técnico,Gestor,Administrador'])->group(function () {
         Route::patch('ordens/{id}/status', [OrdemServicoController::class, 'atualizarStatus'])->name('ordens.status');
         Route::post('ordens/{id}/parecer', [OrdemServicoController::class, 'registrarParecer'])->name('ordens.parecer');
+        Route::post('ordens/{id}/pecas', [OrdemServicoController::class, 'adicionarPeca'])->name('ordens.pecas.store');
+        Route::delete('ordens/pecas/{id_utiliza}', [OrdemServicoController::class, 'removerPeca'])->name('ordens.pecas.destroy');
     });
 
-    // Ordens de Serviço - Alocação e Exclusão (Gestor e Administrador)
     Route::middleware(['perfil:Gestor,Administrador'])->group(function () {
         Route::post('ordens/{id}/alocar-tecnicos', [OrdemServicoController::class, 'alocarTecnicos'])->name('ordens.alocar');
         Route::delete('ordens/{ordem}', [OrdemServicoController::class, 'destroy'])->name('ordens.destroy');
     });
 
-    //peçass
-    Route::resource('pecas', PecaController::class);
+    Route::middleware(['perfil:Administrador,Gestor,PCM'])->group(function () {
+        Route::resource('pecas', PecaController::class)->only(['index', 'create', 'store', 'edit', 'update']);
+        Route::patch('pecas/{id}/status', [PecaController::class, 'alternarStatus'])->name('pecas.status');
+    });
 
-    Route::resource('historico', HistoricoMaquinaController::class);
-
+    Route::middleware(['perfil:Administrador,Gestor,PCM,Técnico'])->group(function () {
+        Route::get('historico', [HistoricoMaquinaController::class, 'index'])->name('historico.index');
+    });
 });

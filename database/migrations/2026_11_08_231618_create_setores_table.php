@@ -12,6 +12,7 @@ return new class extends Migration
             $table->id('id_setor');
             $table->string('nome_setor', 100);
             $table->string('descricao', 200)->nullable();
+            $table->boolean('status')->default(true);
             $table->timestamps();
         });
     }

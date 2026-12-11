@@ -5,19 +5,19 @@
 @section('content')
     <header class="page-header">
         <h1>Detalhes do Usuário</h1>
-        <a class="btn-secondary" href="{{ route('users.index') }}">Voltar à lista</a>
+        <a class="btn-secondary" href="{{ route('usuarios.index') }}">Voltar à lista</a>
     </header>
 
     <section class="card details-card">
         <dl class="details-list">
             <dt>Nome</dt><dd>{{ $usuario->nome_usuario }}</dd>
             <dt>E-mail</dt><dd>{{ $usuario->email }}</dd>
-            <dt>Perfil de acesso</dt><dd>{{ $usuario->perfil->tipo_perfil ?? 'N/A' }}</dd>
-            <dt>Especialidade</dt><dd>{{ $usuario->especialidade ?? 'N/A' }}</dd>
-            <dt>Turno de trabalho</dt><dd>{{ $usuario->turno->nome_turno ?? 'N/A' }}</dd>
-            <dt>Setor principal</dt><dd>{{ $usuario->setor->nome_setor ?? 'N/A' }}</dd>
+            <dt>Perfil de acesso</dt><dd>{{ $usuario->perfil->tipo_perfil ?? 'Não informado' }}</dd>
+            <dt>Especialidade</dt><dd>{{ $usuario->especialidade ?? 'Não informado' }}</dd>
+            <dt>Turno de trabalho</dt><dd>{{ $usuario->turno->nome_turno ?? 'Não informado' }}</dd>
+            <dt>Setor principal</dt><dd>{{ $usuario->setor->nome_setor ?? 'Não informado' }}</dd>
             <dt>Status no sistema</dt><dd>{{ $usuario->status ? 'Ativo' : 'Inativo' }}</dd>
         </dl>
-        <a class="button" href="{{ route('users.edit', $usuario->id_usuario) }}">Editar dados</a>
+        <a class="button" href="{{ route('usuarios.edit', $usuario->id_usuario) }}">Editar dados</a>
     </section>
 @endsection
