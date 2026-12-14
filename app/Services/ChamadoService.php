@@ -41,8 +41,8 @@ final class ChamadoService // final impede que outras classemherdem ela,pra lóg
 
 
      // perfis da matriz de acesso (iguais a perfis.tipo_perfil; falta alinhar com o ENUM do banco)
-     public const PERFIL_ADM      = 'ADM';
-     public const PERFIL_GERENTE  = 'Gerente';
+     public const PERFIL_ADM      = 'Administrador';
+     public const PERFIL_GERENTE  = 'Gestor';
      public const PERFIL_PCM      = 'PCM';
      public const PERFIL_TECNICO  = 'Técnico';
      public const PERFIL_OPERADOR = 'Operador';

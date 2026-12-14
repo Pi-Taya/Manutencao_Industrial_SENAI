@@ -8,6 +8,7 @@ use App\Http\Controllers\ModeloController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\OrdemServicoController;
 use App\Http\Controllers\TipoManutencaoController;
+use App\Http\Controllers\ChamadoController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\PecaController;
 use App\Http\Controllers\HistoricoMaquinaController;
@@ -85,4 +86,14 @@ Route::middleware(['auth'])->group(function () {
     Route::middleware(['perfil:Administrador,Gestor,PCM,Técnico'])->group(function () {
         Route::get('historico', [HistoricoMaquinaController::class, 'index'])->name('historico.index');
     });
+
+    Route::middleware(['perfil:Administrador,Gestor,PCM,Técnico,Operador'])->group(function () {
+        Route::get('chamados', [ChamadoController::class, 'index'])->name('chamados.index');
+        Route::get('chamados/concluidos', [ChamadoController::class, 'concluidos'])->name('chamados.concluidos');
+        Route::get('chamados/novo', [ChamadoController::class, 'create'])->name('chamados.create');
+        Route::post('chamados', [ChamadoController::class, 'store'])->name('chamados.store');
+        Route::get('chamados/{chamado}', [ChamadoController::class, 'show'])->name('chamados.show');
+        Route::post('chamados/{chamado}/converter', [ChamadoController::class, 'converter'])->name('chamados.converter');
+    });
+
 });

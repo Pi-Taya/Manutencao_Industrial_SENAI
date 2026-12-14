@@ -126,6 +126,13 @@
                             <span>Ajuda / Perguntas frequentes</span>
                         </a>
                     </li>
+
+                    <li data-nav-item data-nav-label="chamados">
+                        <a href="{{ route('chamados.index') }}" class="{{ request()->routeIs('chamados.*') ? 'active' : '' }}">
+                            <span class="nav-icon" aria-hidden="true">?</span>
+                            <span>Chamados</span>
+                        </a>
+                    </li>
                 </ul>
             </nav>
 
