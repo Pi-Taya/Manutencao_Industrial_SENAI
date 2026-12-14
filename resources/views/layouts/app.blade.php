@@ -119,7 +119,14 @@
                             </a>
                         </li>
                     @endif
-
+                    
+                    <li data-nav-item data-nav-label="chamados">
+                        <a href="{{ route('chamados.index') }}" class="{{ request()->routeIs('chamados.*') ? 'active' : '' }}">
+                            <span class="nav-icon" aria-hidden="true">&#9086</span>
+                            <span>Chamados</span>
+                        </a>
+                    </li>
+                    
                     <li data-nav-item data-nav-label="ajuda perguntas frequentes">
                         <a href="{{ route('ajuda.index') }}" class="{{ request()->routeIs('ajuda.*') ? 'active' : '' }}">
                             <span class="nav-icon" aria-hidden="true">?</span>
@@ -127,12 +134,6 @@
                         </a>
                     </li>
 
-                    <li data-nav-item data-nav-label="chamados">
-                        <a href="{{ route('chamados.index') }}" class="{{ request()->routeIs('chamados.*') ? 'active' : '' }}">
-                            <span class="nav-icon" aria-hidden="true">?</span>
-                            <span>Chamados</span>
-                        </a>
-                    </li>
                 </ul>
             </nav>
 
