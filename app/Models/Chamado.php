@@ -43,7 +43,7 @@ class Chamado extends Model
 
     public function operador(): BelongsTo
     {
-        return $this->belongsTo(Usuario::class, 'id_operador', 'id_usuario');
+        return $this->belongsTo(User::class, 'id_operador', 'id_usuario');
     }
 
     public function maquina(): BelongsTo
