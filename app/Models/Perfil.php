@@ -17,7 +17,7 @@ class Perfil extends Model
 
     protected $fillable = ['tipo_perfil'];
 
-    public function users(): HasMany
+    public function usuarios(): HasMany
     {
         return $this->hasMany(User::class, 'id_perfil', 'id_perfil');
     }

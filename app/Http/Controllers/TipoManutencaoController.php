@@ -7,9 +7,27 @@ use Illuminate\Http\Request;
 
 class TipoManutencaoController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $tipos = TipoManutencao::orderBy('id_tipo_manutencao', 'asc')->get();
+        $dadosValidados = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'status' => ['nullable', 'in:ativo,inativo'],
+        ]);
+
+        $consulta = TipoManutencao::query();
+        if (!empty($dadosValidados['search'])) {
+            $busca = $dadosValidados['search'];
+            $consulta->where(fn ($construtor) => $construtor
+                ->where('nome_manutencao', 'like', '%' . $busca . '%')
+                ->orWhere('descricao', 'like', '%' . $busca . '%'));
+        }
+        if (($dadosValidados['status'] ?? '') === 'ativo') {
+            $consulta->where('status', true);
+        } elseif (($dadosValidados['status'] ?? '') === 'inativo') {
+            $consulta->where('status', false);
+        }
+
+        $tipos = $consulta->orderBy('nome_manutencao')->paginate(10)->withQueryString();
         return view('tipos_manutencao.index', compact('tipos'));
     }
 
@@ -30,6 +48,7 @@ class TipoManutencaoController extends Controller
         TipoManutencao::create([
             'nome_manutencao' => $request->nome_manutencao,
             'descricao'       => $request->descricao,
+            'status'          => true,
         ]);
 
         return redirect()->route('tipos-manutencao.index')
@@ -64,16 +83,16 @@ class TipoManutencaoController extends Controller
 
     public function destroy($id)
     {
+        return $this->alternarStatus(request()->merge(['status' => false]), $id);
+    }
+
+    public function alternarStatus(Request $request, $id)
+    {
+        $dadosValidados = $request->validate(['status' => ['required', 'boolean']]);
         $tipo = TipoManutencao::findOrFail($id);
+        $ativo = (bool) $dadosValidados['status'];
+        $tipo->update(['status' => $ativo]);
 
-        if ($tipo->ordensServico()->count() > 0) {
-            return redirect()->route('tipos-manutencao.index')
-                ->with('error', 'Não é possível excluir: existem Ordens de Serviço vinculadas a este tipo de manutenção.');
-        }
-
-        $tipo->delete();
-
-        return redirect()->route('tipos-manutencao.index')
-            ->with('success', 'Tipo de manutenção excluído com sucesso!');
+        return back()->with('success', $ativo ? 'Tipo de manutenção reativado com sucesso.' : 'Tipo de manutenção inativado com sucesso.');
     }
 }

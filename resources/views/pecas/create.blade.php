@@ -1,84 +1,62 @@
 @extends('layouts.app')
 
+@section('title', 'Nova peça - PITAYA Control')
+
+@push('styles')
+    <link rel="stylesheet" href="{{ asset('css/pecas.css') }}">
+@endpush
+
 @section('content')
-<div class="container py-3">
-    <!-- Título principal -->
-    <div class="text-uppercase mb-3">
-        Cadastro de Peças
-    </div>
-    <!-- _____CRIAÇAO DE NOVAS PEÇAS PRA O ALMOXERIFADO___________________-->
-    <!-- ______________________________________________________________________________________________________________________________-->
-    <div class="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-3">
+    <header class="page-header">
         <div>
-            Cadastrar Nova Peça
+            <p class="stock-eyebrow">ALMOXARIFADO</p>
+            <h1>Cadastrar peça</h1>
         </div>
+        <a class="btn-secondary" href="{{ route('pecas.index') }}">Voltar ao estoque</a>
+    </header>
 
-        <a href="{{ route('pecas.index') }}" class="btn btn-secondary mb-2">
-            Voltar para a Lista
-        </a>
-    </div>
+    @if($errors->any())
+        <div class="alert alert-danger" role="alert">
+            <strong>Confira os campos informados:</strong>
+            <ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
+        </div>
+    @endif
 
-    <form action="{{ route('pecas.store') }}" method="POST">
+    <form action="{{ route('pecas.store') }}" method="POST" class="card form-card stock-form">
         @csrf
-        <!-- Campos do formulário -->
-<!-- ______________________________________________________________________________________________________________________________-->
-        <div class="row g-3">
-            <div class="col-md-3">
-                <label class="form-label">Código interno (SKU) <span>*</span></label>
-                <input type="text" name="codigo_item" class="form-control" placeholder="Ex: 12354" maxlength="50" required>
+        <div class="form-grid">
+            <div class="form-field">
+                <label for="codigo_item">Código interno (SKU) *</label>
+                <input type="text" id="codigo_item" name="codigo_item" value="{{ old('codigo_item') }}" maxlength="50" required>
             </div>
-
-            <div class="col-md-9">
-                <label class="form-label">Descrição padronizada <span>*</span></label>
-                <input type="text" name="nome_peca" class="form-control" placeholder="Ex: Rolamento 2343-SHF" maxlength="100" required>
+            <div class="form-field">
+                <label for="nome_peca">Nome/descrição da peça *</label>
+                <input type="text" id="nome_peca" name="nome_peca" value="{{ old('nome_peca') }}" maxlength="100" required>
             </div>
-
-            <div class="col-md-4">
-                <label class="form-label">Unidade de medida <span>*</span></label>
-                <select name="unidade_medida" class="form-select" required>
-                    <option value="UN">UN - Unidade</option>
-                    <option value="KG">KG - Quilograma</option>
-                    <option value="L">L - Litro</option>
-                    <option value="M">M - Metro</option>
-                    <option value="CX">CX - Caixa</option>
-                    <option value="PCT">PCT - Pacote</option>
+            <div class="form-field">
+                <label for="unidade_medida">Unidade de medida *</label>
+                <select id="unidade_medida" name="unidade_medida" required>
+                    @foreach(['UN' => 'Unidade', 'KG' => 'Quilograma', 'L' => 'Litro', 'M' => 'Metro', 'CX' => 'Caixa', 'PCT' => 'Pacote'] as $unidade => $descricao)
+                        <option value="{{ $unidade }}" {{ old('unidade_medida', 'UN') === $unidade ? 'selected' : '' }}>{{ $unidade }} — {{ $descricao }}</option>
+                    @endforeach
                 </select>
             </div>
-
-            <div class="col-md-4">
-                <label class="form-label">Estoque atual <span>*</span></label>
-                <input type="number" name="quantidade_estoque" class="form-control" value="0" min="0" required>
+            <div class="form-field">
+                <label for="quantidade_estoque">Estoque inicial *</label>
+                <input type="number" id="quantidade_estoque" name="quantidade_estoque" value="{{ old('quantidade_estoque', 0) }}" min="0" step="1" required>
             </div>
-
-            <div class="col-md-4">
-                <label class="form-label">Ponto de pedido (Gatilho compra) <span>*</span></label>
-                <input type="number" name="ponto_pedido" class="form-control" value="0" min="0" required>
+            <div class="form-field">
+                <label for="ponto_pedido">Ponto de pedido *</label>
+                <input type="number" id="ponto_pedido" name="ponto_pedido" value="{{ old('ponto_pedido', 0) }}" min="0" step="1" required>
             </div>
-
-            <div class="col-md-12">
-                <label class="form-label">Localização Física / Armazenamento</label>
-                <input type="text" name="localizacao" class="form-control" placeholder="Ex: Corredor B - Prat. 03 - Gav. 12 (Local seco)" maxlength="80">
-            </div>
-
-            <div class="col-12">
-                <div class="form-check">
-                    <input class="form-check-input" type="checkbox" name="status" id="status" checked>
-                    <label class="form-check-label" for="status">Peça ativa no sistema?</label>
-                </div>
+            <div class="form-field">
+                <label for="localizacao">Localização física</label>
+                <input type="text" id="localizacao" name="localizacao" value="{{ old('localizacao') }}" maxlength="80" placeholder="Ex.: Corredor B, prateleira 03">
             </div>
         </div>
-
-        <!-- Botões inferiores -->
- <!-- ______________________________________________________________________________________________________________________________-->
-        <div class="mt-4 d-flex gap-2">
-            <a href="{{ route('pecas.index') }}" class="btn btn-outline-secondary">Cancelar</a>
-            <button type="submit" class="btn btn-primary">
-                Salvar Peça
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
-                </svg>
-            </button>
+        <div class="form-actions">
+            <a class="btn-secondary" href="{{ route('pecas.index') }}">Cancelar</a>
+            <button type="submit">Salvar peça</button>
         </div>
     </form>
-</div>
 @endsection

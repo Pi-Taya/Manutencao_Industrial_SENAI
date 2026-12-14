@@ -17,7 +17,7 @@ return new class extends Migration
             $table->unsignedBigInteger('id_fabricante');
             $table->unsignedBigInteger('id_status_maquina');
 
-            // Campos da Máquina (RF04)
+            // Campos da Máquina 
             $table->string('codigo_tag', 50)->unique();
             $table->string('nome_maquina', 100);
             $table->dateTime('data_aquisicao');

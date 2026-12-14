@@ -28,7 +28,6 @@ class Maquina extends Model
         return [
             'data_aquisicao' => 'datetime',
             'status' => 'boolean',
-            'criticidade' => 'integer',
         ];
     }
 

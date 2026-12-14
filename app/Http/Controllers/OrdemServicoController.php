@@ -24,17 +24,17 @@ class OrdemServicoController extends Controller
 {
     public function index(Request $request)
     {
-        $query = OrdemServico::with(['maquina', 'solicitante', 'tipoManutencao', 'prioridade', 'tecnicos']);
+        $consulta = OrdemServico::with(['maquina', 'solicitante', 'tipoManutencao', 'prioridade', 'tecnicos']);
 
         if ($request->filled('status')) {
-            $query->where('status', $request->status);
+            $consulta->where('status', $request->status);
         }
 
         if ($request->filled('id_status_prioridade')) {
-            $query->where('id_status_prioridade', $request->id_status_prioridade);
+            $consulta->where('id_status_prioridade', $request->id_status_prioridade);
         }
 
-        $ordens = $query->orderBy('created_at', 'desc')->paginate(10)->withQueryString();
+        $ordens = $consulta->orderBy('created_at', 'desc')->paginate(10)->withQueryString();
         $prioridades = StatusPrioridade::all();
 
         return view('ordens.index', compact('ordens', 'prioridades'));
@@ -43,7 +43,7 @@ class OrdemServicoController extends Controller
     public function create()
     {
         $maquinas = Maquina::where('status', true)->get();
-        $tiposManutencao = TipoManutencao::all();
+        $tiposManutencao = TipoManutencao::where('status', true)->orderBy('nome_manutencao')->get();
         $prioridades = StatusPrioridade::all();
 
         return view('ordens.create', compact('maquinas', 'tiposManutencao', 'prioridades'));
@@ -57,6 +57,14 @@ class OrdemServicoController extends Controller
             'id_status_prioridade' => 'required|exists:status_prioridades,id_status_prioridade',
             'descricao_falha'      => 'required|string|max:255',
         ]);
+
+        if (!Maquina::whereKey($request->id_maquina)->where('status', true)->exists()) {
+            return back()->withErrors(['id_maquina' => 'Selecione uma máquina ativa.'])->withInput();
+        }
+
+        if (!TipoManutencao::whereKey($request->id_tipo_manutencao)->where('status', true)->exists()) {
+            return back()->withErrors(['id_tipo_manutencao' => 'Selecione um tipo de manutenção ativo.'])->withInput();
+        }
 
         $perfil = Auth::user()->perfil->tipo_perfil ?? '';
         $podePlanejar = in_array($perfil, ['Gestor', 'PCM'], true);
@@ -121,10 +129,18 @@ class OrdemServicoController extends Controller
 
     public function show($id)
     {
-        $ordem = OrdemServico::with(['maquina.setor', 'solicitante', 'tipoManutencao', 'prioridade', 'tecnicos.turno'])->findOrFail($id);
+        $ordem = OrdemServico::with([
+            'maquina.setor',
+            'solicitante',
+            'tipoManutencao',
+            'prioridade',
+            'tecnicos.turno',
+            'pecas',
+            'parecer.perfil',
+        ])->findOrFail($id);
 
-        $tecnicosDisponiveis = User::whereHas('perfil', function ($q) {
-            $q->where('tipo_perfil', 'Técnico');
+        $tecnicosDisponiveis = User::whereHas('perfil', function ($consulta) {
+            $consulta->where('tipo_perfil', 'Técnico');
         })->where('status', true)->get();
 
                // <-- Adicionado: busca peças ativas com saldo no almoxarifado
@@ -147,23 +163,28 @@ class OrdemServicoController extends Controller
         $ordem = OrdemServico::with('prioridade')->findOrFail($id);
 
         // RN03: Histórico Imutável - OS concluída não permite alterar equipe técnica
-        if ($ordem->status === 'Concluída') {
+        if (in_array($ordem->status, ['Concluída', 'Cancelada'], true)) {
             return redirect()->route('ordens.show', $ordem->id_ordem_servico)
-                ->with('error', 'Não é possível alterar técnicos de uma OS já concluída.');
+                ->with('error', 'Não é possível alterar técnicos de uma OS concluída ou cancelada.');
         }
 
         $tecnicosSelecionados = $request->tecnicos ?? [];
+        $tecnicosSelecionados = array_values(array_unique(array_map('intval', $tecnicosSelecionados)));
+        if ($tecnicosSelecionados && User::whereIn('id_usuario', $tecnicosSelecionados)->where('status', true)->count() !== count($tecnicosSelecionados)) {
+            return redirect()->route('ordens.show', $ordem->id_ordem_servico)
+                ->with('error', 'Somente técnicos ativos podem ser alocados em uma OS.');
+        }
         $prioridadeAtual = $ordem->prioridade->nome_prioridade ?? '';
 
         // RN10: Impede alocar técnico simultaneamente em duas OS abertas de prioridade Alta ou Crítica
         if (in_array($prioridadeAtual, ['Alta', 'Crítica']) && !empty($tecnicosSelecionados)) {
             $conflito = OrdemServico::where('id_ordem_servico', '!=', $ordem->id_ordem_servico)
                 ->whereNotIn('status', ['Concluída', 'Cancelada'])
-                ->whereHas('prioridade', function ($q) {
-                    $q->whereIn('nome_prioridade', ['Alta', 'Crítica']);
+                ->whereHas('prioridade', function ($consulta) {
+                    $consulta->whereIn('nome_prioridade', ['Alta', 'Crítica']);
                 })
-                ->whereHas('tecnicos', function ($q) use ($tecnicosSelecionados) {
-                    $q->whereIn('users.id_usuario', $tecnicosSelecionados);
+                ->whereHas('tecnicos', function ($consulta) use ($tecnicosSelecionados) {
+                    $consulta->whereIn('users.id_usuario', $tecnicosSelecionados);
                 })
                 ->with(['tecnicos', 'prioridade'])
                 ->first();
@@ -199,9 +220,9 @@ class OrdemServicoController extends Controller
         $usuario = Auth::user();
 
         // RN03: Histórico Imutável - OS já concluída não pode ter o status alterado
-        if ($ordem->status === 'Concluída') {
+        if (in_array($ordem->status, ['Concluída', 'Cancelada'], true)) {
             return redirect()->route('ordens.show', $ordem->id_ordem_servico)
-                ->with('error', 'Esta OS já foi concluída e não pode mais ser alterada (Histórico Imutável).');
+                ->with('error', 'Esta OS está concluída ou cancelada e não pode mais ser alterada (Histórico Imutável).');
         }
 
         // RN05: Técnico só altera status de OS na qual esteja alocado
@@ -212,6 +233,11 @@ class OrdemServicoController extends Controller
 
         $novoStatus = $request->status;
 
+        if ($ordem->status === $novoStatus) {
+            return redirect()->route('ordens.show', $ordem->id_ordem_servico)
+                ->with('warning', 'A OS já está nesse status.');
+        }
+
         // RN01: Exige parecer técnico cadastrado para concluir a OS
         if ($novoStatus === 'Concluída' && is_null($ordem->id_parecer)) {
             return redirect()->route('ordens.show', $ordem->id_ordem_servico)
@@ -219,26 +245,46 @@ class OrdemServicoController extends Controller
         }
 
         $agora = Carbon::now();
-        $dadosAtualizacao = ['status' => $novoStatus];
+        DB::transaction(function () use ($ordem, $novoStatus, $agora, $request, $usuario) {
+            $ordemBloqueada = OrdemServico::with('maquina')
+                ->whereKey($ordem->id_ordem_servico)
+                ->lockForUpdate()
+                ->firstOrFail();
+            $statusAnterior = $ordemBloqueada->status;
+            $dadosAtualizacao = ['status' => $novoStatus];
 
-        if ($novoStatus === 'Em Andamento' && is_null($ordem->data_inicio_atendimento)) {
-            $dadosAtualizacao['data_inicio_atendimento'] = $agora;
-        }
+            if ($novoStatus === 'Em Andamento' && is_null($ordemBloqueada->data_inicio_atendimento)) {
+                $dadosAtualizacao['data_inicio_atendimento'] = $agora;
+            }
 
-        if ($novoStatus === 'Concluída' && is_null($ordem->data_fechamento)) {
-            $dadosAtualizacao['data_fechamento'] = $agora;
-            $dadosAtualizacao['tempo_parada_minutos'] = $ordem->data_abertura->diffInMinutes($agora);
+            if ($novoStatus === 'Concluída') {
+                $dadosAtualizacao['data_fechamento'] = $agora;
+                $dadosAtualizacao['tempo_parada_minutos'] = $ordemBloqueada->data_abertura->diffInMinutes($agora);
+            }
 
-            // RN07: Atualiza status da máquina para Ativa após conclusão
-            if ($ordem->parou_producao) {
+            $ordemBloqueada->update($dadosAtualizacao);
+
+            if ($novoStatus === 'Concluída' && $ordemBloqueada->parou_producao) {
                 $statusAtiva = StatusMaquina::where('estado_da_maquina', 'Ativa')->first();
-                if ($statusAtiva && $ordem->maquina) {
-                    $ordem->maquina->update(['id_status_maquina' => $statusAtiva->id_status_maquina]);
+                if ($statusAtiva && $ordemBloqueada->maquina) {
+                    $ordemBloqueada->maquina->update(['id_status_maquina' => $statusAtiva->id_status_maquina]);
                 }
             }
 
-            $ordem->update($dadosAtualizacao);
-        };
+            $historico = HistoricoMaquina::create([
+                'data_modificacao' => $agora,
+                'status_anterior' => $statusAnterior,
+                'status_atual' => $novoStatus,
+                'observacao' => $request->input('observacao')
+                    ?: "Status alterado de {$statusAnterior} para {$novoStatus} por {$usuario->nome_usuario}.",
+            ]);
+
+            Armazena::create([
+                'id_ordem_servico' => $ordemBloqueada->id_ordem_servico,
+                'id_historico' => $historico->id_historico,
+                'id_maquina' => $ordemBloqueada->id_maquina,
+            ]);
+        });
 
         return redirect()->route('ordens.show', $ordem->id_ordem_servico)
             ->with('success', "Status da OS alterado para: {$novoStatus}");
@@ -255,36 +301,67 @@ class OrdemServicoController extends Controller
         ]);
 
         $ordem = OrdemServico::findOrFail($id);
-        $peca = Peca::findOrFail($request->id_peca);
 
-        // Impede baixa maior que o saldo físico disponível
-        if ($peca->quantidade_estoque < $request->quantidade_utilizada) {
-            return redirect()->route('ordens.show', $ordem->id_ordem_servico)
-                ->withErrors(['quantidade_utilizada' => "Saldo insuficiente! Estoque atual de {$peca->nome_peca}: {$peca->quantidade_estoque} {$peca->unidade_medida}."]);
-        }
+        $resultado = DB::transaction(function () use ($ordem, $request) {
+            $ordemBloqueada = OrdemServico::whereKey($ordem->id_ordem_servico)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        DB::transaction(function () use ($peca, $ordem, $request) {
-            // 1. Grava na tabela 'utilizas'
+            if (in_array($ordemBloqueada->status, ['Concluída', 'Cancelada'], true)) {
+                return 'A OS concluída ou cancelada não aceita alterações de peças.';
+            }
+
+            $peca = Peca::whereKey($request->id_peca)->lockForUpdate()->firstOrFail();
+            if (!$peca->status) {
+                return 'Não é possível usar uma peça inativa.';
+            }
+
+            if ($peca->quantidade_estoque < (int) $request->quantidade_utilizada) {
+                return "Saldo insuficiente. Estoque atual de {$peca->nome_peca}: {$peca->quantidade_estoque} {$peca->unidade_medida}.";
+            }
+
+            $peca->decrement('quantidade_estoque', (int) $request->quantidade_utilizada);
+            $peca->refresh();
+
             Utiliza::create([
-                'id_ordem_servico' => $ordem->id_ordem_servico,
+                'id_ordem_servico' => $ordemBloqueada->id_ordem_servico,
                 'id_peca' => $peca->id_peca,
-                'quantidade_utilizada' => $request->quantidade_utilizada,
+                'quantidade_utilizada' => (int) $request->quantidade_utilizada,
             ]);
 
-            // 2. Abate do estoque da peça
-            $peca->decrement('quantidade_estoque', $request->quantidade_utilizada);
-
-            // 3. Registra no histórico 'status_pecas'
-            $alerta = $peca->quantidade_estoque == 0 ? ' [ALERTA: RUPTURA]' : '';
+            $alerta = $peca->quantidade_estoque === 0 ? ' | ALERTA: RUPTURA' : '';
             StatusPeca::create([
                 'id_peca' => $peca->id_peca,
                 'descricao_status_peca' => mb_substr(
-                    "Baixa OS #{$ordem->id_ordem_servico}: -{$request->quantidade_utilizada} {$peca->unidade_medida} (Restam: {$peca->quantidade_estoque}){$alerta}",
+                    "Baixa OS #{$ordemBloqueada->id_ordem_servico}: -{$request->quantidade_utilizada} {$peca->unidade_medida} (Restam: {$peca->quantidade_estoque}){$alerta}",
                     0,
                     200
                 ),
             ]);
+
+            $historico = HistoricoMaquina::create([
+                'data_modificacao' => Carbon::now(),
+                'status_anterior' => $ordemBloqueada->status,
+                'status_atual' => $ordemBloqueada->status,
+                'observacao' => mb_substr(
+                    "Troca de peça: {$request->quantidade_utilizada} {$peca->unidade_medida} de {$peca->nome_peca}. Saldo: {$peca->quantidade_estoque}.",
+                    0,
+                    255
+                ),
+            ]);
+            Armazena::create([
+                'id_ordem_servico' => $ordemBloqueada->id_ordem_servico,
+                'id_historico' => $historico->id_historico,
+                'id_maquina' => $ordemBloqueada->id_maquina,
+            ]);
+
+            return null;
         });
+
+        if ($resultado !== null) {
+            return redirect()->route('ordens.show', $ordem->id_ordem_servico)
+                ->withErrors(['quantidade_utilizada' => $resultado]);
+        }
 
         return redirect()->route('ordens.show', $ordem->id_ordem_servico)
             ->with('success', 'Peça adicionada à OS e estoque atualizado!');
@@ -295,29 +372,53 @@ class OrdemServicoController extends Controller
      */
     public function removerPeca($idUtiliza)
     {
-        $utiliza = Utiliza::findOrFail($idUtiliza);
-        $peca = Peca::findOrFail($utiliza->id_peca);
-        $idOrdem = $utiliza->id_ordem_servico;
+        $resultado = DB::transaction(function () use ($idUtiliza) {
+            $utiliza = Utiliza::whereKey($idUtiliza)->lockForUpdate()->firstOrFail();
+            $ordem = OrdemServico::whereKey($utiliza->id_ordem_servico)->lockForUpdate()->firstOrFail();
+            if (in_array($ordem->status, ['Concluída', 'Cancelada'], true)) {
+                return ['id_ordem_servico' => $ordem->id_ordem_servico, 'erro' => 'O vínculo de peça em OS concluída ou cancelada é imutável.'];
+            }
 
-        DB::transaction(function () use ($utiliza, $peca, $idOrdem) {
-            // 1. Devolve a quantidade ao estoque
-            $peca->increment('quantidade_estoque', $utiliza->quantidade_utilizada);
+            $peca = Peca::whereKey($utiliza->id_peca)->lockForUpdate()->firstOrFail();
+            $quantidade = $utiliza->quantidade_utilizada;
+            $peca->increment('quantidade_estoque', $quantidade);
+            $peca->refresh();
 
-            // 2. Registra o estorno em 'status_pecas'
             StatusPeca::create([
                 'id_peca' => $peca->id_peca,
                 'descricao_status_peca' => mb_substr(
-                    "Estorno OS #{$idOrdem}: +{$utiliza->quantidade_utilizada} {$peca->unidade_medida} (Saldo: {$peca->quantidade_estoque})",
+                    "Estorno OS #{$ordem->id_ordem_servico}: +{$quantidade} {$peca->unidade_medida} (Saldo: {$peca->quantidade_estoque})",
                     0,
                     200
                 ),
             ]);
 
-            // 3. Exclui o vínculo
+            $historico = HistoricoMaquina::create([
+                'data_modificacao' => Carbon::now(),
+                'status_anterior' => $ordem->status,
+                'status_atual' => $ordem->status,
+                'observacao' => mb_substr(
+                    "Estorno de peça: {$quantidade} {$peca->unidade_medida} de {$peca->nome_peca}. Saldo: {$peca->quantidade_estoque}.",
+                    0,
+                    255
+                ),
+            ]);
+            Armazena::create([
+                'id_ordem_servico' => $ordem->id_ordem_servico,
+                'id_historico' => $historico->id_historico,
+                'id_maquina' => $ordem->id_maquina,
+            ]);
+
             $utiliza->delete();
+
+            return ['id_ordem_servico' => $ordem->id_ordem_servico, 'erro' => null];
         });
 
-        return redirect()->route('ordens.show', $idOrdem)
+        if ($resultado['erro']) {
+            return redirect()->route('ordens.show', $resultado['id_ordem_servico'])->with('error', $resultado['erro']);
+        }
+
+        return redirect()->route('ordens.show', $resultado['id_ordem_servico'])
             ->with('success', 'Peça removida da OS e devolvida ao estoque!');
     }
     //FIM DA UTILIZAÇAO PARA PEÇAS AQUI
@@ -336,9 +437,9 @@ class OrdemServicoController extends Controller
         $usuario = Auth::user();
 
         // RN03: Histórico Imutável - OS concluída não permite editar parecer
-        if ($ordem->status === 'Concluída') {
+        if (in_array($ordem->status, ['Concluída', 'Cancelada'], true)) {
             return redirect()->route('ordens.show', $ordem->id_ordem_servico)
-                ->with('error', 'Não é possível alterar o parecer técnico de uma OS já concluída.');
+                ->with('error', 'Não é possível alterar o parecer técnico de uma OS concluída ou cancelada.');
         }
 
         // RN05: Técnico só registra parecer em OS na qual esteja alocado
@@ -381,10 +482,44 @@ class OrdemServicoController extends Controller
                 ->with('error', 'Registros de Ordens de Serviço concluídas são imutáveis e não podem ser excluídos.');
         }
 
-        $ordem->tecnicos()->detach();
-        $ordem->delete();
+        if ($ordem->status === 'Cancelada') {
+            return redirect()->route('ordens.index')->with('warning', 'A OS já está cancelada.');
+        }
+
+        if (!$this->registrarCancelamento($ordem, Auth::user())) {
+            return redirect()->route('ordens.index')
+                ->with('error', 'A OS foi concluída ou cancelada por outra operação e não pode ser alterada.');
+        }
 
         return redirect()->route('ordens.index')
-            ->with('success', 'Ordem de Serviço excluída com sucesso.');
+            ->with('success', 'Ordem de Serviço cancelada e mantida no histórico de auditoria.');
+    }
+
+    private function registrarCancelamento(OrdemServico $ordem, User $usuario): bool
+    {
+        return DB::transaction(function () use ($ordem, $usuario) {
+            $ordemBloqueada = OrdemServico::whereKey($ordem->id_ordem_servico)->lockForUpdate()->firstOrFail();
+            if (in_array($ordemBloqueada->status, ['Concluída', 'Cancelada'], true)) {
+                return false;
+            }
+
+            $statusAnterior = $ordemBloqueada->status;
+            $ordemBloqueada->update(['status' => 'Cancelada']);
+
+            $historico = HistoricoMaquina::create([
+                'data_modificacao' => Carbon::now(),
+                'status_anterior' => $statusAnterior,
+                'status_atual' => 'Cancelada',
+                'observacao' => "OS cancelada por {$usuario->nome_usuario}.",
+            ]);
+
+            Armazena::create([
+                'id_ordem_servico' => $ordemBloqueada->id_ordem_servico,
+                'id_historico' => $historico->id_historico,
+                'id_maquina' => $ordemBloqueada->id_maquina,
+            ]);
+
+            return true;
+        });
     }
 }

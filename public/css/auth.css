@@ -85,6 +85,25 @@
     font-size: .84rem;
 }
 
+.auth-recovery-link {
+    display: block;
+    width: fit-content;
+    margin: 1.1rem auto 0;
+    color: var(--dark-navy);
+    font-size: .9rem;
+    font-weight: 700;
+    text-align: center;
+    text-decoration: underline;
+    text-decoration-color: var(--accent-yellow);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+}
+
+.auth-recovery-link:hover {
+    color: #825a00;
+    text-decoration-color: var(--accent-yellow-hover);
+}
+
 @media (max-width: 640px) {
     .auth-page {
         padding: 1rem;

@@ -77,9 +77,9 @@
             <label for="id_status_maquina">Status Operacional *:</label>
             <select id="id_status_maquina" name="id_status_maquina" required>
                 <option value="">Selecione o Status</option>
-                @foreach($statuses as $status)
-                    <option value="{{ $status->id_status_maquina }}" {{ old('id_status_maquina', $maquina->id_status_maquina) == $status->id_status_maquina ? 'selected' : '' }}>
-                        {{ $status->estado_da_maquina }}
+                @foreach($statusMaquinas as $statusMaquina)
+                    <option value="{{ $statusMaquina->id_status_maquina }}" {{ old('id_status_maquina', $maquina->id_status_maquina) == $statusMaquina->id_status_maquina ? 'selected' : '' }}>
+                        {{ $statusMaquina->estado_da_maquina }}
                     </option>
                 @endforeach
             </select>

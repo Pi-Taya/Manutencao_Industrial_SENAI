@@ -15,6 +15,7 @@ return new class extends Migration
             $table->id('id_tipo_manutencao');
             $table->string('nome_manutencao', 100)->unique();
             $table->string('descricao', 255)->nullable();
+            $table->boolean('status')->default(true);
             $table->timestamps();
         });
     }

@@ -5,17 +5,23 @@
 @section('content')
     <header class="page-header">
         <h1>Gestão de Usuários</h1>
-        <div class="page-actions"><a class="button" href="{{ route('users.create') }}">Cadastrar usuário</a></div>
+        <div class="page-actions"><a class="button" href="{{ route('usuarios.create') }}">Cadastrar usuário</a></div>
     </header>
 
     @if(session('success'))
         <div class="alert alert-success">{{ session('success') }}</div>
     @endif
+    @if(session('warning'))
+        <div class="alert alert-warning">{{ session('warning') }}</div>
+    @endif
+    @if(session('error'))
+        <div class="alert alert-danger">{{ session('error') }}</div>
+    @endif
     @if($errors->any())
         <div class="alert alert-danger">{{ $errors->first() }}</div>
     @endif
 
-    <form method="GET" action="{{ route('users.index') }}" class="card filter-card">
+    <form method="GET" action="{{ route('usuarios.index') }}" class="card filter-card">
         <div class="form-grid">
             <div class="form-field">
                 <label for="search">Busca</label>
@@ -45,10 +51,18 @@
                     @endforeach
                 </select>
             </div>
+            <div class="form-field">
+                <label for="status">Status</label>
+                <select id="status" name="status">
+                    <option value="">Todos</option>
+                    <option value="ativo" {{ request('status') === 'ativo' ? 'selected' : '' }}>Ativos</option>
+                    <option value="inativo" {{ request('status') === 'inativo' ? 'selected' : '' }}>Inativos</option>
+                </select>
+            </div>
         </div>
         <div class="form-actions">
             <button type="submit">Filtrar</button>
-            <a class="button button-filter-clear" href="{{ route('users.index') }}">Limpar filtros</a>
+            <a class="button button-filter-clear" href="{{ route('usuarios.index') }}">Limpar filtros</a>
         </div>
     </form>
 
@@ -61,18 +75,28 @@
                 </tr>
             </thead>
             <tbody>
-                @forelse($usuarios as $u)
+                @forelse($usuarios as $usuario)
                     <tr>
-                        <td>{{ $u->nome_usuario }}</td>
-                        <td>{{ $u->email }}</td>
-                        <td>{{ $u->perfil->tipo_perfil ?? 'N/A' }}</td>
-                        <td>{{ $u->especialidade ?? 'N/A' }}</td>
-                        <td>{{ $u->turno->nome_turno ?? 'N/A' }}</td>
-                        <td>{{ $u->setor->nome_setor ?? 'N/A' }}</td>
-                        <td><span class="badge {{ $u->status ? 'badge-success' : 'badge-danger' }}">{{ $u->status ? 'Ativo' : 'Inativo' }}</span></td>
+                        <td>{{ $usuario->nome_usuario }}</td>
+                        <td>{{ $usuario->email }}</td>
+                        <td>{{ $usuario->perfil->tipo_perfil ?? 'Não informado' }}</td>
+                        <td>{{ $usuario->especialidade ?? 'Não informado' }}</td>
+                        <td>{{ $usuario->turno->nome_turno ?? 'Não informado' }}</td>
+                        <td>{{ $usuario->setor->nome_setor ?? 'Não informado' }}</td>
+                        <td><span class="badge {{ $usuario->status ? 'badge-success' : 'badge-danger' }}">{{ $usuario->status ? 'Ativo' : 'Inativo' }}</span></td>
                         <td>
-                            <a class="table-link" href="{{ route('users.show', $u->id_usuario) }}">Visualizar</a>
-                            <a class="table-link" href="{{ route('users.edit', $u->id_usuario) }}">Editar</a>
+                            <a class="table-link" href="{{ route('usuarios.show', $usuario->id_usuario) }}">Visualizar</a>
+                            <a class="table-link" href="{{ route('usuarios.edit', $usuario->id_usuario) }}">Editar</a>
+                            <form action="{{ route('usuarios.status', $usuario->id_usuario) }}" method="POST" class="inline-form"
+                                data-confirm-title="{{ $usuario->status ? 'Inativar usuário' : 'Reativar usuário' }}"
+                                data-confirm-message="{{ $usuario->status ? 'Confirma a inativação deste usuário? O histórico será preservado.' : 'Confirma a reativação deste usuário?' }}"
+                                data-confirm-tone="{{ $usuario->status ? 'danger' : 'normal' }}"
+                                data-confirm-accept="{{ $usuario->status ? 'Inativar' : 'Reativar' }}">
+                                @csrf
+                                @method('PATCH')
+                                <input type="hidden" name="status" value="{{ $usuario->status ? 0 : 1 }}">
+                                <button type="submit" class="{{ $usuario->status ? 'btn-danger' : 'btn-secondary' }}">{{ $usuario->status ? 'Inativar' : 'Reativar' }}</button>
+                            </form>
                         </td>
                     </tr>
                 @empty
