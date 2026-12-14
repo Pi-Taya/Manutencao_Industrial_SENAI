@@ -7,9 +7,24 @@ use Illuminate\Http\Request;
 
 class FabricanteController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $fabricantes = Fabricante::paginate(10);
+        $dadosValidados = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'status' => ['nullable', 'in:ativo,inativo'],
+        ]);
+
+        $consulta = Fabricante::query();
+        if (!empty($dadosValidados['search'])) {
+            $consulta->where('nome_fabricante', 'like', '%' . $dadosValidados['search'] . '%');
+        }
+        if (($dadosValidados['status'] ?? '') === 'ativo') {
+            $consulta->where('status', true);
+        } elseif (($dadosValidados['status'] ?? '') === 'inativo') {
+            $consulta->where('status', false);
+        }
+
+        $fabricantes = $consulta->orderBy('nome_fabricante')->paginate(10)->withQueryString();
         return view('fabricantes.index', compact('fabricantes'));
     }
 
@@ -20,7 +35,7 @@ class FabricanteController extends Controller
 
     public function store(Request $request)
     {
-        $request->validate([
+        $dadosValidados = $request->validate([
             'nome_fabricante' => 'required|string|max:100|unique:fabricantes,nome_fabricante',
             'telefone'        => 'nullable|string|max:20',
             'email'           => 'nullable|email|max:100',
@@ -29,7 +44,10 @@ class FabricanteController extends Controller
             'nome_fabricante.unique'   => 'Este fabricante já está cadastrado.',
         ]);
 
-        Fabricante::create($request->all());
+        Fabricante::create([
+            'nome_fabricante' => $dadosValidados['nome_fabricante'],
+            'status' => true,
+        ]);
 
         return redirect()->route('fabricantes.index')->with('success', 'Fabricante cadastrado com sucesso!');
     }
@@ -44,7 +62,7 @@ class FabricanteController extends Controller
     {
         $fabricante = Fabricante::findOrFail($id);
 
-        $request->validate([
+        $dadosValidados = $request->validate([
             'nome_fabricante' => 'required|string|max:100|unique:fabricantes,nome_fabricante,' . $id . ',id_fabricante',
             'telefone'        => 'nullable|string|max:20',
             'email'           => 'nullable|email|max:100',
@@ -53,22 +71,28 @@ class FabricanteController extends Controller
             'nome_fabricante.unique'   => 'Este fabricante já está cadastrado.',
         ]);
 
-        $fabricante->update($request->all());
+        $fabricante->update(['nome_fabricante' => $dadosValidados['nome_fabricante']]);
 
         return redirect()->route('fabricantes.index')->with('success', 'Fabricante atualizado com sucesso!');
     }
 
     public function destroy(string $id)
     {
-        $fabricante = Fabricante::findOrFail($id);
+        return $this->alternarStatus(request()->merge(['status' => false]), $id);
+    }
 
-        // Código correto para a verificação:
-        if ($fabricante->maquinas()->exists() || $fabricante->modelos()->exists()) {
-            return redirect()->route('fabricantes.index')->with('error', 'Não é possível excluir um fabricante vinculado a máquinas ou modelos!');
+    public function alternarStatus(Request $request, string $id)
+    {
+        $dadosValidados = $request->validate(['status' => ['required', 'boolean']]);
+        $fabricante = Fabricante::findOrFail($id);
+        $ativo = (bool) $dadosValidados['status'];
+
+        if (!$ativo && $fabricante->maquinas()->where('status', true)->exists()) {
+            return back()->with('error', 'Não é possível inativar o fabricante enquanto houver máquinas ativas vinculadas.');
         }
 
-        $fabricante->delete();
+        $fabricante->update(['status' => $ativo]);
 
-        return redirect()->route('fabricantes.index')->with('success', 'Fabricante excluído com sucesso!');
+        return back()->with('success', $ativo ? 'Fabricante reativado com sucesso.' : 'Fabricante inativado com sucesso.');
     }
 }

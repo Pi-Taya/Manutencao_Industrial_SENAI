@@ -11,7 +11,12 @@ class TipoManutencao extends Model
 
     protected $primaryKey = 'id_tipo_manutencao';
 
-    protected $fillable = ['nome_manutencao', 'descricao'];
+    protected $fillable = ['nome_manutencao', 'descricao', 'status'];
+
+    protected function casts(): array
+    {
+        return ['status' => 'boolean'];
+    }
 
     public function ordensServico(): HasMany
     {

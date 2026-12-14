@@ -1,43 +1,15 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-    <meta charset="UTF-8">
-    <title>Cadastrar Máquina</title>
-    <style>
-        .modal {
-            display: none; 
-            position: fixed; 
-            z-index: 1000; 
-            left: 0; top: 0; 
-            width: 100%; height: 100%; 
-            background-color: rgba(0,0,0,0.5); 
-        }
-        .modal-content {
-            background-color: #fff; 
-            margin: 10% auto; 
-            padding: 20px; 
-            border-radius: 5px; 
-            width: 400px; 
-        }
-        .close {
-            float: right; 
-            font-size: 20px; 
-            font-weight: bold;
-            cursor: pointer;
-        }
-        .error-msg {
-            color: red;
-            font-size: 0.9em;
-            margin-top: 5px;
-        }
-    </style>
-</head>
-<body>
-    <h1>Cadastrar Nova Máquina</h1>
-    <a href="{{ route('maquinas.index') }}">Voltar à Lista de Máquinas</a>
+@extends('layouts.app')
+
+@section('title', 'Cadastrar máquina - PITAYA Control')
+
+@section('content')
+    <header class="page-header">
+        <h1>Cadastrar Nova Máquina</h1>
+        <a class="btn-secondary" href="{{ route('maquinas.index') }}">Voltar à Lista de Máquinas</a>
+    </header>
 
     @if ($errors->any())
-        <div style="color: red;">
+        <div class="alert alert-danger">
             <ul>
                 @foreach ($errors->all() as $error)
                     <li>{{ $error }}</li>
@@ -46,97 +18,98 @@
         </div>
     @endif
 
-    <form action="{{ route('maquinas.store') }}" method="POST" style="margin-top: 15px;">
+    <form action="{{ route('maquinas.store') }}" method="POST" class="card form-card">
         @csrf
 
-        <div>
-            <label for="codigo_tag">Código TAG *:</label><br>
+        <div class="form-field">
+            <label for="codigo_tag">Código TAG *:</label>
             <input type="text" id="codigo_tag" name="codigo_tag" value="{{ old('codigo_tag') }}" required>
         </div>
-        <br>
 
-        <div>
-            <label for="nome_maquina">Nome da Máquina *:</label><br>
+        <div class="form-field">
+            <label for="nome_maquina">Nome da Máquina *:</label>
             <input type="text" id="nome_maquina" name="nome_maquina" value="{{ old('nome_maquina') }}" required>
         </div>
-        <br>
 
-        <div>
-            <label for="id_modelo">Modelo *:</label><br>
-            <select id="id_modelo" name="id_modelo" required>
-                <option value="">Selecione o Modelo</option>
-                @foreach($modelos as $modelo)
-                    <option value="{{ $modelo->id_modelo }}" {{ old('id_modelo') == $modelo->id_modelo ? 'selected' : '' }}>
-                        {{ $modelo->nome_modelo }}
-                    </option>
-                @endforeach
-            </select>
-            @if(in_array(auth()->user()->perfil->tipo_perfil ?? '', ['Gestor', 'Administrador']))
-                <button type="button" onclick="openModal('modalModelo')">+ Novo Modelo</button>
-            @endif
+        <div class="form-field">
+            <label for="id_modelo">Modelo *:</label>
+            <div class="field-with-action">
+                <select id="id_modelo" name="id_modelo" required>
+                    <option value="">Selecione o Modelo</option>
+                    @foreach($modelos as $modelo)
+                        <option value="{{ $modelo->id_modelo }}" {{ old('id_modelo') == $modelo->id_modelo ? 'selected' : '' }}>
+                            {{ $modelo->nome_modelo }}
+                        </option>
+                    @endforeach
+                </select>
+                @if(in_array(auth()->user()->perfil->tipo_perfil ?? '', ['Gestor', 'Administrador']))
+                    <button class="btn-inline-action" type="button" onclick="abrirModal('modalModelo')">+ Novo Modelo</button>
+                @endif
+            </div>
         </div>
-        <br>
 
-        <div>
-            <label for="id_fabricante">Fabricante *:</label><br>
-            <select id="id_fabricante" name="id_fabricante" required>
-                <option value="">Selecione o Fabricante</option>
-                @foreach($fabricantes as $fabricante)
-                    <option value="{{ $fabricante->id_fabricante }}" {{ old('id_fabricante') == $fabricante->id_fabricante ? 'selected' : '' }}>
-                        {{ $fabricante->nome_fabricante }}
-                    </option>
-                @endforeach
-            </select>
-            @if(in_array(auth()->user()->perfil->tipo_perfil ?? '', ['Gestor', 'Administrador']))
-                <button type="button" onclick="openModal('modalFabricante')">+ Novo Fabricante</button>
-            @endif
+        <div class="form-field">
+            <label for="id_fabricante">Fabricante *:</label>
+            <div class="field-with-action">
+                <select id="id_fabricante" name="id_fabricante" required>
+                    <option value="">Selecione o Fabricante</option>
+                    @foreach($fabricantes as $fabricante)
+                        <option value="{{ $fabricante->id_fabricante }}" {{ old('id_fabricante') == $fabricante->id_fabricante ? 'selected' : '' }}>
+                            {{ $fabricante->nome_fabricante }}
+                        </option>
+                    @endforeach
+                </select>
+                @if(in_array(auth()->user()->perfil->tipo_perfil ?? '', ['Gestor', 'Administrador']))
+                    <button class="btn-inline-action" type="button" onclick="abrirModal('modalFabricante')">+ Novo Fabricante</button>
+                @endif
+            </div>
         </div>
-        <br>
 
-        <div>
-            <label for="data_aquisicao">Data de Aquisição *:</label><br>
+        <div class="form-field">
+            <label for="data_aquisicao">Data de Aquisição *:</label>
             <input type="date" id="data_aquisicao" name="data_aquisicao" value="{{ old('data_aquisicao') }}" required>
         </div>
-        <br>
 
-        <div>
-            <label for="id_setor">Setor *:</label><br>
-            <select id="id_setor" name="id_setor" required>
-                <option value="">Selecione o Setor</option>
-                @foreach($setores as $setor)
-                    <option value="{{ $setor->id_setor }}" {{ old('id_setor') == $setor->id_setor ? 'selected' : '' }}>
-                        {{ $setor->nome_setor }}
-                    </option>
-                @endforeach
-            </select>
-            @if(in_array(auth()->user()->perfil->tipo_perfil ?? '', ['Gestor', 'Administrador']))
-                <button type="button" onclick="openModal('modalSetor')">+ Novo Setor</button>
-            @endif
+        <div class="form-field">
+            <label for="id_setor">Setor *:</label>
+            <div class="field-with-action">
+                <select id="id_setor" name="id_setor" required>
+                    <option value="">Selecione o Setor</option>
+                    @foreach($setores as $setor)
+                        <option value="{{ $setor->id_setor }}" {{ old('id_setor') == $setor->id_setor ? 'selected' : '' }}>
+                            {{ $setor->nome_setor }}
+                        </option>
+                    @endforeach
+                </select>
+                @if(in_array(auth()->user()->perfil->tipo_perfil ?? '', ['Gestor', 'Administrador']))
+                    <button class="btn-inline-action" type="button" onclick="abrirModal('modalSetor')">+ Novo Setor</button>
+                @endif
+            </div>
         </div>
-        <br>
 
-        <div>
-            <label for="id_status_maquina">Status Inicial *:</label><br>
+        <div class="form-field">
+            <label for="id_status_maquina">Status Inicial *:</label>
             <select id="id_status_maquina" name="id_status_maquina" required>
                 <option value="">Selecione o Status</option>
-                @foreach($statuses as $status)
-                    <option value="{{ $status->id_status_maquina }}" {{ old('id_status_maquina') == $status->id_status_maquina ? 'selected' : '' }}>
-                        {{ $status->estado_da_maquina }}
+                @foreach($statusMaquinas as $statusMaquina)
+                    <option value="{{ $statusMaquina->id_status_maquina }}" {{ old('id_status_maquina') == $statusMaquina->id_status_maquina ? 'selected' : '' }}>
+                        {{ $statusMaquina->estado_da_maquina }}
                     </option>
                 @endforeach
             </select>
         </div>
-        <br>
 
-        <button type="submit">Salvar Máquina</button>
-        <a href="{{ route('maquinas.index') }}">Cancelar</a>
+        <div class="form-actions">
+            <button type="submit">Salvar Máquina</button>
+            <a class="btn-secondary" href="{{ route('maquinas.index') }}">Cancelar</a>
+        </div>
     </form>
 
     @if(in_array(auth()->user()->perfil->tipo_perfil ?? '', ['Gestor', 'Administrador']))
         <!-- MODAL SETOR -->
         <div id="modalSetor" class="modal">
             <div class="modal-content">
-                <span class="close" onclick="closeModal('modalSetor')">&times;</span>
+                <span class="close" onclick="fecharModal('modalSetor')">&times;</span>
                 <h3>Cadastrar Novo Setor</h3>
                 <div id="errorSetor" class="error-msg"></div>
                 <form id="formSetor">
@@ -144,7 +117,7 @@
                     <input type="text" id="modal_nome_setor" name="nome_setor" required style="width: 100%;"><br><br>
                     <label for="modal_descricao_setor">Descrição:</label><br>
                     <textarea id="modal_descricao_setor" name="descricao" style="width: 100%;"></textarea><br><br>
-                    <button type="button" onclick="submitAjaxForm('{{ route('setores.store') }}', 'formSetor', 'id_setor', 'id_setor', 'nome_setor', 'modalSetor')">Salvar Setor</button>
+                    <button type="button" onclick="enviarFormularioAjax('{{ route('setores.store') }}', 'formSetor', 'id_setor', 'id_setor', 'nome_setor', 'modalSetor')">Salvar Setor</button>
                 </form>
             </div>
         </div>
@@ -152,7 +125,7 @@
         <!-- MODAL FABRICANTE -->
         <div id="modalFabricante" class="modal">
             <div class="modal-content">
-                <span class="close" onclick="closeModal('modalFabricante')">&times;</span>
+                <span class="close" onclick="fecharModal('modalFabricante')">&times;</span>
                 <h3>Cadastrar Novo Fabricante</h3>
                 <div id="errorFabricante" class="error-msg"></div>
                 <form id="formFabricante">
@@ -162,7 +135,7 @@
                     <input type="text" id="modal_telefone" name="telefone" style="width: 100%;"><br><br>
                     <label for="modal_email">E-mail:</label><br>
                     <input type="email" id="modal_email" name="email" style="width: 100%;"><br><br>
-                    <button type="button" onclick="submitAjaxForm('{{ route('fabricantes.store') }}', 'formFabricante', 'id_fabricante', 'id_fabricante', 'nome_fabricante', 'modalFabricante')">Salvar Fabricante</button>
+                    <button type="button" onclick="enviarFormularioAjax('{{ route('fabricantes.store') }}', 'formFabricante', 'id_fabricante', 'id_fabricante', 'nome_fabricante', 'modalFabricante')">Salvar Fabricante</button>
                 </form>
             </div>
         </div>
@@ -170,7 +143,7 @@
         <!-- MODAL MODELO -->
         <div id="modalModelo" class="modal">
             <div class="modal-content">
-                <span class="close" onclick="closeModal('modalModelo')">&times;</span>
+                <span class="close" onclick="fecharModal('modalModelo')">&times;</span>
                 <h3>Cadastrar Novo Modelo</h3>
                 <div id="errorModelo" class="error-msg"></div>
                 <form id="formModelo">
@@ -185,55 +158,56 @@
                     </select><br><br>
                     <label for="modal_especificacoes">Especificações Técnicas:</label><br>
                     <textarea id="modal_especificacoes" name="especificacoes_tecnicas" style="width: 100%;"></textarea><br><br>
-                    <button type="button" onclick="submitAjaxForm('{{ route('modelos.store') }}', 'formModelo', 'id_modelo', 'id_modelo', 'nome_modelo', 'modalModelo')">Salvar Modelo</button>
+                    <button type="button" onclick="enviarFormularioAjax('{{ route('modelos.store') }}', 'formModelo', 'id_modelo', 'id_modelo', 'nome_modelo', 'modalModelo')">Salvar Modelo</button>
                 </form>
             </div>
         </div>
 
+        @push('scripts')
         <script>
-            function openModal(id) {
-                document.getElementById(id).style.display = 'block';
+            function abrirModal(idModal) {
+                document.getElementById(idModal).style.display = 'block';
             }
 
-            function closeModal(id) {
-                document.getElementById(id).style.display = 'none';
+            function fecharModal(idModal) {
+                document.getElementById(idModal).style.display = 'none';
             }
 
-            function submitAjaxForm(url, formId, selectId, valueKey, textKey, modalId) {
-                const form = document.getElementById(formId);
-                const formData = new FormData(form);
+            function enviarFormularioAjax(endereco, idFormulario, idSelecao, chaveValor, chaveTexto, idModal) {
+                const formulario = document.getElementById(idFormulario);
+                const dadosFormulario = new FormData(formulario);
 
-                fetch(url, {
+                fetch(endereco, {
                     method: 'POST',
                     headers: {
                         'X-CSRF-TOKEN': '{{ csrf_token() }}',
                         'Accept': 'application/json'
                     },
-                    body: formData
+                    body: dadosFormulario
                 })
-                .then(response => response.json().then(data => ({ status: response.status, body: data })))
-                .then(res => {
-                    if (res.status === 200 || res.status === 201) {
-                        const newItem = res.body.data;
-                        const select = document.getElementById(selectId);
+                .then(resposta => resposta.json().then(dados => ({ status: resposta.status, body: dados })))
+                .then(retorno => {
+                    if (retorno.status === 200 || retorno.status === 201) {
+                        const novoItem = retorno.body.data;
+                        const selecao = document.getElementById(idSelecao);
 
-                        const option = new Option(newItem[textKey], newItem[valueKey], true, true);
-                        select.add(option);
+                        const opcao = new Option(novoItem[chaveTexto], novoItem[chaveValor], true, true);
+                        selecao.add(opcao);
 
-                        if (modalId === 'modalFabricante') {
-                            const modalFabSelect = document.getElementById('modal_id_fabricante');
-                            modalFabSelect.add(new Option(newItem[textKey], newItem[valueKey]));
+                        if (idModal === 'modalFabricante') {
+                            const selecaoFabricanteModal = document.getElementById('modal_id_fabricante');
+                            selecaoFabricanteModal.add(new Option(novoItem[chaveTexto], novoItem[chaveValor]));
                         }
 
-                        form.reset();
-                        closeModal(modalId);
+                        formulario.reset();
+                        fecharModal(idModal);
                     } else {
-                        alert(res.body.message || 'Erro ao cadastrar. Verifique os dados inseridos.');
+                        alert(retorno.body.message || 'Erro ao cadastrar. Verifique os dados inseridos.');
                     }
                 })
-                .catch(err => console.error('Erro na requisição:', err));
+                .catch(erro => console.error('Erro na requisição:', erro));
             }
         </script>
+        @endpush
     @endif
-</body>
-</html>
+@endsection

@@ -9,42 +9,55 @@ use App\Models\Setor;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\DB;
 
 class UserController extends Controller
 {
+    private const PERFIS_GERENCIAVEIS_PELO_GESTOR = ['Técnico', 'Operador'];
+
     public function index(Request $request)
     {
+        $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'status' => ['nullable', 'in:ativo,inativo'],
+        ]);
         $userLogado = Auth::user();
 
-        $usersQuery = User::with(['perfil', 'turno', 'setor']);
+        $consultaUsuarios = User::with(['perfil', 'turno', 'setor']);
 
-        // Gestor visualiza apenas Técnicos
+        // Gestores administram usuários operacionais, mas não perfis de governança.
         if ($userLogado->perfil->tipo_perfil === 'Gestor') {
-            $usersQuery->whereHas('perfil', function ($q) {
-                $q->where('tipo_perfil', 'Técnico');
+            $consultaUsuarios->whereHas('perfil', function ($consulta) {
+                $consulta->whereIn('tipo_perfil', self::PERFIS_GERENCIAVEIS_PELO_GESTOR);
             });
         }
 
         // Filtro de Busca (Nome ou Email)
         if ($request->filled('search')) {
-            $search = $request->search;
-            $usersQuery->where(function ($q) use ($search) {
-                $q->where('nome_usuario', 'like', "%{$search}%")
-                ->orWhere('email', 'like', "%{$search}%");
+            $busca = $request->search;
+            $consultaUsuarios->where(function ($consulta) use ($busca) {
+                $consulta->where('nome_usuario', 'like', "%{$busca}%")
+                ->orWhere('email', 'like', "%{$busca}%");
             });
         }
 
         // Filtro por Perfil (apenas para Admin)
         if ($request->filled('perfil_id') && $userLogado->perfil->tipo_perfil === 'Administrador') {
-            $usersQuery->where('id_perfil', $request->perfil_id);
+            $consultaUsuarios->where('id_perfil', $request->perfil_id);
         }
 
         // Filtro por Especialidade
         if ($request->filled('especialidade')) {
-            $usersQuery->where('especialidade', $request->especialidade);
+            $consultaUsuarios->where('especialidade', $request->especialidade);
         }
 
-        $usuarios = $usersQuery->paginate(10)->appends($request->all());
+        if ($request->input('status') === 'ativo') {
+            $consultaUsuarios->where('status', true);
+        } elseif ($request->input('status') === 'inativo') {
+            $consultaUsuarios->where('status', false);
+        }
+
+        $usuarios = $consultaUsuarios->paginate(10)->withQueryString();
         $perfis = Perfil::all();
 
         return view('users.index', compact('usuarios', 'perfis'));
@@ -56,12 +69,14 @@ class UserController extends Controller
 
         if ($userLogado->perfil->tipo_perfil === 'Administrador') {
             $perfis = Perfil::all();
+        } elseif ($userLogado->perfil->tipo_perfil === 'Gestor') {
+            $perfis = Perfil::whereIn('tipo_perfil', self::PERFIS_GERENCIAVEIS_PELO_GESTOR)->get();
         } else {
-            $perfis = Perfil::where('tipo_perfil', 'Técnico')->get();
+            abort(403);
         }
 
-        $turnos = Turno::all();
-        $setores = Setor::all();
+        $turnos = Turno::orderBy('nome_turno')->get();
+        $setores = Setor::where('status', true)->orderBy('nome_setor')->get();
 
         return view('users.create', compact('perfis', 'turnos', 'setores'));
     }
@@ -69,13 +84,8 @@ class UserController extends Controller
     public function store(Request $request)
     {
         $userLogado = Auth::user();
-        $perfilSelecionado = Perfil::findOrFail($request->id_perfil);
 
-        if ($userLogado->perfil->tipo_perfil === 'Gestor' && $perfilSelecionado->tipo_perfil !== 'Técnico') {
-            return back()->withErrors(['id_perfil' => 'Gestores só podem cadastrar o perfil de Técnico.'])->withInput();
-        }
-
-        $validated = $request->validate([
+        $dadosValidados = $request->validate([
             'nome_usuario'  => 'required|string|max:100',
             'email'         => 'required|email|max:100|unique:users,email',
             'senha'         => 'required|string|min:6',
@@ -85,18 +95,31 @@ class UserController extends Controller
             'especialidade' => 'nullable|string|max:100',
         ]);
 
+        $perfilSelecionado = Perfil::findOrFail($dadosValidados['id_perfil']);
+        if (!Setor::whereKey($dadosValidados['id_setor'])->where('status', true)->exists()) {
+            return back()->withErrors(['id_setor' => 'Selecione um setor ativo.'])->withInput();
+        }
+        if (
+            $userLogado->perfil->tipo_perfil === 'Gestor'
+            && !in_array($perfilSelecionado->tipo_perfil, self::PERFIS_GERENCIAVEIS_PELO_GESTOR, true)
+        ) {
+            return back()->withErrors([
+                'id_perfil' => 'Gestores só podem cadastrar usuários operacionais.',
+            ])->withInput();
+        }
+
         User::create([
-            'nome_usuario'  => $validated['nome_usuario'],
-            'email'         => $validated['email'],
-            'senha'         => Hash::make($validated['senha']),
-            'id_perfil'     => $validated['id_perfil'],
-            'id_turno'      => $validated['id_turno'],
-            'id_setor'      => $validated['id_setor'],
-            'especialidade' => $validated['especialidade'] ?? 'Geral',
+            'nome_usuario'  => $dadosValidados['nome_usuario'],
+            'email'         => $dadosValidados['email'],
+            'senha'         => Hash::make($dadosValidados['senha']),
+            'id_perfil'     => $dadosValidados['id_perfil'],
+            'id_turno'      => $dadosValidados['id_turno'],
+            'id_setor'      => $dadosValidados['id_setor'],
+            'especialidade' => $dadosValidados['especialidade'] ?? 'Geral',
             'status'        => true,
         ]);
 
-        return redirect()->route('users.index')->with('success', 'Usuário/Técnico cadastrado com sucesso!');
+        return redirect()->route('usuarios.index')->with('success', 'Usuário/Técnico cadastrado com sucesso!');
     }
 
     public function edit(string $id)
@@ -104,19 +127,27 @@ class UserController extends Controller
         $userLogado = Auth::user();
         $usuario = User::findOrFail($id);
 
-        // Bloqueio de acesso se um Gestor tentar editar um Admin/Gestor pela URL
-        if ($userLogado->perfil->tipo_perfil === 'Gestor' && $usuario->perfil->tipo_perfil !== 'Técnico') {
-            abort(403, 'Ação não autorizada. Gestores só podem editar técnicos.');
+        // Gestores não podem alterar perfis de governança nem outros gestores.
+        if (
+            $userLogado->perfil->tipo_perfil === 'Gestor'
+            && !in_array($usuario->perfil->tipo_perfil, self::PERFIS_GERENCIAVEIS_PELO_GESTOR, true)
+        ) {
+            abort(403, 'Ação não autorizada para este perfil.');
         }
 
         if ($userLogado->perfil->tipo_perfil === 'Administrador') {
             $perfis = Perfil::all();
+        } elseif ($userLogado->perfil->tipo_perfil === 'Gestor') {
+            $perfis = Perfil::whereIn('tipo_perfil', self::PERFIS_GERENCIAVEIS_PELO_GESTOR)->get();
         } else {
-            $perfis = Perfil::where('tipo_perfil', 'Técnico')->get();
+            abort(403);
         }
 
-        $turnos = Turno::all();
-        $setores = Setor::all();
+        $turnos = Turno::orderBy('nome_turno')->get();
+        $setores = Setor::where('status', true)
+            ->orWhere('id_setor', $usuario->id_setor)
+            ->orderBy('nome_setor')
+            ->get();
 
         return view('users.edit', compact('usuario', 'perfis', 'turnos', 'setores'));
     }
@@ -126,12 +157,15 @@ class UserController extends Controller
         $userLogado = Auth::user();
         $usuario = User::findOrFail($id);
 
-        // Bloqueio de acesso para Gestores alterarem Admins/Gestores
-        if ($userLogado->perfil->tipo_perfil === 'Gestor' && $usuario->perfil->tipo_perfil !== 'Técnico') {
+        // Gestores só podem alterar usuários operacionais.
+        if (
+            $userLogado->perfil->tipo_perfil === 'Gestor'
+            && !in_array($usuario->perfil->tipo_perfil, self::PERFIS_GERENCIAVEIS_PELO_GESTOR, true)
+        ) {
             abort(403, 'Ação não autorizada.');
         }
 
-        $validated = $request->validate([
+        $dadosValidados = $request->validate([
             'nome_usuario'  => 'required|string|max:100',
             'email'         => 'required|email|max:100|unique:users,email,' . $id . ',id_usuario',
             'senha'         => 'nullable|string|min:6',
@@ -139,46 +173,73 @@ class UserController extends Controller
             'id_turno'      => 'required|exists:turnos,id_turno',
             'id_setor'      => 'required|exists:setores,id_setor',
             'especialidade' => 'nullable|string|max:100',
-            'status'        => 'required|boolean',
+            'status'        => 'sometimes|boolean',
         ]);
 
-        $perfilNovo = Perfil::findOrFail($validated['id_perfil']);
+        $perfilNovo = Perfil::findOrFail($dadosValidados['id_perfil']);
+        $novoStatus = array_key_exists('status', $dadosValidados)
+            ? (bool) $dadosValidados['status']
+            : $usuario->status;
+
+        if (
+            (string) $dadosValidados['id_setor'] !== (string) $usuario->id_setor
+            && !Setor::whereKey($dadosValidados['id_setor'])->where('status', true)->exists()
+        ) {
+            return back()->withErrors(['id_setor' => 'Não é possível vincular o usuário a um setor inativo.'])->withInput();
+        }
+
+        if ($usuario->status && !$novoStatus) {
+            if ($this->possuiAlocacaoEmAndamento($usuario)) {
+                return back()->with('error', 'Não é possível inativar este usuário enquanto estiver alocado em uma OS em andamento.')->withInput();
+            }
+
+            if ($this->ehUltimoAdministradorAtivo($usuario)) {
+                return back()->withErrors([
+                    'status' => 'Não é possível inativar o único Administrador ativo do sistema.',
+                ])->withInput();
+            }
+        }
 
         // TRAVA DE SEGURANÇA: Proteção do último Administrador
         if ($usuario->perfil->tipo_perfil === 'Administrador') {
             // Conta quantos administradores ativos existem no sistema
-            $totalAdminsAtivos = User::whereHas('perfil', function ($q) {
-                $q->where('tipo_perfil', 'Administrador');
+            $totalAdminsAtivos = User::whereHas('perfil', function ($consulta) {
+                $consulta->where('tipo_perfil', 'Administrador');
             })->where('status', true)->count();
 
             // Se for o único Administrador ativo e tentar mudar de perfil ou inativar
-            if ($totalAdminsAtivos <= 1 && ($perfilNovo->tipo_perfil !== 'Administrador' || !$validated['status'])) {
+            if ($totalAdminsAtivos <= 1 && ($perfilNovo->tipo_perfil !== 'Administrador' || !$novoStatus)) {
                 return back()->withErrors([
                     'id_perfil' => 'Segurança do Sistema: Não é possível alterar o perfil ou inativar o único Administrador do sistema.'
                 ])->withInput();
             }
         }
 
-        // Regra para Gestores
-        if ($userLogado->perfil->tipo_perfil === 'Gestor' && $perfilNovo->tipo_perfil !== 'Técnico') {
-            return back()->withErrors(['id_perfil' => 'Gestores só podem atribuir o perfil de Técnico.'])->withInput();
+        // Gestores não podem atribuir perfis de governança ou planejamento.
+        if (
+            $userLogado->perfil->tipo_perfil === 'Gestor'
+            && !in_array($perfilNovo->tipo_perfil, self::PERFIS_GERENCIAVEIS_PELO_GESTOR, true)
+        ) {
+            return back()->withErrors([
+                'id_perfil' => 'Gestores só podem atribuir perfis operacionais.',
+            ])->withInput();
         }
 
-        $usuario->nome_usuario  = $validated['nome_usuario'];
-        $usuario->email         = $validated['email'];
-        $usuario->id_perfil     = $validated['id_perfil'];
-        $usuario->id_turno      = $validated['id_turno'];
-        $usuario->id_setor      = $validated['id_setor'];
-        $usuario->especialidade = $validated['especialidade'] ?? 'Geral';
-        $usuario->status        = $validated['status'];
+        $usuario->nome_usuario  = $dadosValidados['nome_usuario'];
+        $usuario->email         = $dadosValidados['email'];
+        $usuario->id_perfil     = $dadosValidados['id_perfil'];
+        $usuario->id_turno      = $dadosValidados['id_turno'];
+        $usuario->id_setor      = $dadosValidados['id_setor'];
+        $usuario->especialidade = $dadosValidados['especialidade'] ?? 'Geral';
+        $usuario->status        = $novoStatus;
 
-        if (!empty($validated['senha'])) {
-            $usuario->senha = Hash::make($validated['senha']);
+        if (!empty($dadosValidados['senha'])) {
+            $usuario->senha = Hash::make($dadosValidados['senha']);
         }
 
         $usuario->save();
 
-        return redirect()->route('users.index')->with('success', 'Usuário/Técnico atualizado com sucesso!');
+        return redirect()->route('usuarios.index')->with('success', 'Usuário/Técnico atualizado com sucesso!');
     }
 
     public function show(string $id)
@@ -186,11 +247,63 @@ class UserController extends Controller
         $userLogado = Auth::user();
         $usuario = User::with(['perfil', 'turno', 'setor'])->findOrFail($id);
 
-        // Se for Gestor, só pode visualizar detalhes de Técnicos
-        if ($userLogado->perfil->tipo_perfil === 'Gestor' && $usuario->perfil->tipo_perfil !== 'Técnico') {
+        // Gestores só podem consultar usuários operacionais.
+        if (
+            $userLogado->perfil->tipo_perfil === 'Gestor'
+            && !in_array($usuario->perfil->tipo_perfil, self::PERFIS_GERENCIAVEIS_PELO_GESTOR, true)
+        ) {
             abort(403, 'Ação não autorizada.');
         }
 
         return view('users.show', compact('usuario'));
+    }
+
+    public function alternarStatus(Request $request, string $id)
+    {
+        $dadosValidados = $request->validate(['status' => ['required', 'boolean']]);
+        $userLogado = Auth::user();
+        $usuario = User::with('perfil')->findOrFail($id);
+        $novoStatus = (bool) $dadosValidados['status'];
+
+        if (
+            $userLogado->perfil->tipo_perfil === 'Gestor'
+            && !in_array($usuario->perfil->tipo_perfil, self::PERFIS_GERENCIAVEIS_PELO_GESTOR, true)
+        ) {
+            abort(403, 'Ação não autorizada para este perfil.');
+        }
+
+        if ($usuario->status === $novoStatus) {
+            return back()->with('warning', 'O usuário já está nessa situação.');
+        }
+
+        if (!$novoStatus && $this->possuiAlocacaoEmAndamento($usuario)) {
+            return back()->with('error', 'Não é possível inativar este usuário enquanto estiver alocado em uma OS em andamento.');
+        }
+
+        if (!$novoStatus && $this->ehUltimoAdministradorAtivo($usuario)) {
+            return back()->with('error', 'Não é possível inativar o único Administrador ativo do sistema.');
+        }
+
+        DB::transaction(function () use ($usuario, $novoStatus) {
+            $usuarioBloqueado = User::whereKey($usuario->id_usuario)->lockForUpdate()->firstOrFail();
+            $usuarioBloqueado->update(['status' => $novoStatus]);
+        });
+
+        return back()->with('success', $novoStatus ? 'Usuário reativado com sucesso.' : 'Usuário inativado com sucesso.');
+    }
+
+    private function possuiAlocacaoEmAndamento(User $usuario): bool
+    {
+        return $usuario->ordensComoTecnico()
+            ->where('ordem_servicos.status', 'Em Andamento')
+            ->exists();
+    }
+
+    private function ehUltimoAdministradorAtivo(User $usuario): bool
+    {
+        return $usuario->perfil->tipo_perfil === 'Administrador'
+            && User::whereHas('perfil', fn ($consulta) => $consulta->where('tipo_perfil', 'Administrador'))
+                ->where('status', true)
+                ->count() <= 1;
     }
 }

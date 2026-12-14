@@ -1,0 +1,55 @@
+1- Peca.php dentro do app/Http/Models foi alterado pelo codigo que esta la
+2- Novo arquivo adcionado dentro do app/Models nome StatusPeca.php
+3- Novo arquivo adcionado dentro do app/Http/Controllers nome PecaController.php
+4- adicionado no routes/web.php os
+      // use App\Http\Controllers\PecaController;
+      //Route::resource('pecas', PecaController::class);
+5-Criado uma nova pasta no resources/views chamada pecas junto com o index.blade.php
+6-Criado novo arquivo no resources/viewa/pecas chamado create.blade.php junto com o edit.blade.php
+
+________________MAPA___DOS___ARQUIVOS___________________
+• Atualizar: app/Models/Peca.php
+• Criar: app/Models/StatusPeca.php
+• Criar: app/Http/Controllers/PecaController.php
+• Editar: routes/web.php
+• Criar: resources/views/pecas/index.blade.php
+• Criar: resources/views/pecas/create.blade.php
+• Criar: resources/views/pecas/edit.blade.php
+
+____________________________7-mudanca no OrdemServicoController adcionado _________________________________
+           Na linha 14 a 17
+use App\Models\Peca;//usado para pecas
+use App\Models\StatusPeca;//usado para pecas
+use App\Models\Utiliza;//usado para pecas
+use Illuminate\Support\Facades\DB;//usado para pecas
+
+
+Dentro do método show($id)  'pecas' na linha 106
+
+
+// Adicionado: busca peças ativas com saldo no almoxarifado
+        $pecasDisponiveis = Peca::where('status', true)
+            ->where('quantidade_estoque', '>', 0)
+            ->orderBy('nome_peca')
+            ->get();
+
+Logo abaixo do fechamento do método atualizarStatus tambem foi mechido com dois metodos abaixo adicionarPeca e removerPeca
+-----> Se quiser comentar a e da linha 184 ate a linha 257.
+________________________________________________________________________________________________________________
+
+8 - Funcao nova adicionada dentro no app/Http/Models/OrdemServico.php
+Na linha 76 a 82
+
+9 - alteracao dentro de routes/web.php
+Na linha 18 a 20
+
+10 - na linha 24 a 26 foi adicionado o link logo abaixo de maquinas(link para a navegaçao)
+
+________________________________________________________________________________________________________________
+
+
+                 Resumo Final para Testar:
+
+1. Salve essa alteração no resources/views/layouts/app.blade.php.
+2. Verifique se todas as migrations já foram executadas no banco rodando php artisan migrate no terminal.
+3. Acesse o sistema no navegador, clique em Peças / Estoque no menu superior, cadastre uma peça e teste vinculá-la dentro de uma Ordem de Serviço.

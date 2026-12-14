@@ -1,0 +1,8 @@
+{
+    "Unauthenticated.": "Sessão não autenticada.",
+    "Forbidden": "Acesso não autorizado.",
+    "Not Found": "Página não encontrada.",
+    "Page Expired": "A sessão expirou. Atualize a página e tente novamente.",
+    "Too Many Requests.": "Muitas solicitações. Tente novamente mais tarde.",
+    "Server Error": "Ocorreu um erro interno no servidor."
+}

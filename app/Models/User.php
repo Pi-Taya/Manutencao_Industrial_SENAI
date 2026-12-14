@@ -80,4 +80,5 @@ class User extends Authenticatable
             'id_ordem_servico'
         )->withTimestamps();
     }
+
 }
