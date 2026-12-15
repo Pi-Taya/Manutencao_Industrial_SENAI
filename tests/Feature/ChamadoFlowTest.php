@@ -15,6 +15,7 @@ use App\Models\TipoManutencao;
 use App\Models\Turno;
 use App\Models\User;
 use App\Services\ChamadoService;
+use App\Services\OrdemServicoService;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -34,12 +35,26 @@ class ChamadoFlowTest extends TestCase
         }
     }
 
+    public function test_apenas_perfis_de_planejamento_podem_abrir_os(): void
+    {
+        $servico = app(OrdemServicoService::class);
+
+        foreach (['PCM', 'Gestor', 'Administrador'] as $perfil) {
+            $this->assertTrue($servico->perfilPodeAbrirOs($perfil));
+        }
+        foreach (['Técnico', 'Operador'] as $perfil) {
+            $this->assertFalse($servico->perfilPodeAbrirOs($perfil));
+        }
+    }
+
     public function test_migration_separa_riscos_e_remove_setor_e_anexo(): void
     {
         $this->assertTrue(Schema::hasColumn('chamados', 'risco_seguranca'));
         $this->assertTrue(Schema::hasColumn('chamados', 'risco_meio_ambiente'));
         $this->assertFalse(Schema::hasColumn('chamados', 'setor'));
         $this->assertFalse(Schema::hasColumn('chamados', 'anexo'));
+        $this->assertFalse(Schema::hasColumn('chamados', 'id_ordem_servico'));
+        $this->assertTrue(Schema::hasColumn('ordem_servicos', 'id_chamado'));
     }
 
     public function test_qualquer_risco_gera_prioridade_critica(): void
@@ -93,11 +108,12 @@ class ChamadoFlowTest extends TestCase
         $this->get(route('chamados.show', $chamadoDeOutro))->assertForbidden();
     }
 
-    public function test_conversao_cria_os_vinculada_e_registra_historico(): void
+    public function test_chamado_so_e_convertido_apos_criar_os_com_tecnico(): void
     {
         $this->seed(DatabaseSeeder::class);
         $pcm = $this->criarUsuario('PCM', 'pcm@teste.local');
         $solicitante = $this->criarUsuario('Operador', 'operador@teste.local');
+        $tecnico = $this->criarUsuario('Técnico', 'tecnico@teste.local');
         $maquina = $this->criarMaquina();
         $chamado = Chamado::create($this->dadosChamado($maquina, [
             'id_operador' => $solicitante->id_usuario,
@@ -107,31 +123,68 @@ class ChamadoFlowTest extends TestCase
             'prioridade' => 'Crítica',
         ]));
 
-        $resposta = $this->actingAs($pcm)
-            ->post(route('chamados.converter', $chamado));
+        $this->actingAs($pcm)
+            ->post(route('chamados.converter', $chamado))
+            ->assertRedirect(route('ordens.create', ['id_chamado' => $chamado->id_chamado]));
 
-        $ordem = OrdemServico::firstOrFail();
+        $this->assertSame('Aberto', $chamado->fresh()->status);
+        $this->assertSame(0, OrdemServico::where('id_chamado', $chamado->id_chamado)->count());
+        $this->get(route('ordens.create', ['id_chamado' => $chamado->id_chamado]))
+            ->assertOk()
+            ->assertSee($maquina->nome_maquina)
+            ->assertSee($tecnico->nome_usuario);
+
+        $this->from(route('ordens.create', ['id_chamado' => $chamado->id_chamado]))
+            ->post(route('ordens.store'), [
+                'id_chamado' => $chamado->id_chamado,
+                'id_tecnico' => $solicitante->id_usuario,
+            ])
+            ->assertRedirect(route('ordens.create', ['id_chamado' => $chamado->id_chamado]))
+            ->assertSessionHasErrors('id_tecnico');
+        $this->assertSame('Aberto', $chamado->fresh()->status);
+        $this->assertSame(0, OrdemServico::where('id_chamado', $chamado->id_chamado)->count());
+
+        $resposta = $this->post(route('ordens.store'), [
+            'id_chamado' => $chamado->id_chamado,
+            'id_tecnico' => $tecnico->id_usuario,
+        ]);
+        $ordem = OrdemServico::where('id_chamado', $chamado->id_chamado)->firstOrFail();
         $chamado->refresh();
 
         $resposta->assertRedirect(route('ordens.show', $ordem));
         $this->assertSame($chamado->id_chamado, $ordem->id_chamado);
-        $this->assertSame($ordem->id_ordem_servico, $chamado->id_ordem_servico);
         $this->assertSame($solicitante->id_usuario, $ordem->id_usuario);
         $this->assertSame('Aberta', $ordem->status);
         $this->assertSame('Crítica', $ordem->prioridade->nome_prioridade);
         $this->assertStringContainsString('Risco à segurança: Sim', $ordem->observacoes_pcm);
         $this->assertSame(1, Armazena::where('id_ordem_servico', $ordem->id_ordem_servico)->count());
+        $this->assertSame([$tecnico->id_usuario], $ordem->tecnicos->pluck('id_usuario')->all());
+        $this->assertSame('Convertido', $chamado->status);
         $this->assertSame(
             StatusMaquina::where('estado_da_maquina', 'Em Manutenção')->value('id_status_maquina'),
             $maquina->fresh()->id_status_maquina
         );
 
-        $this->actingAs($pcm)
-            ->from(route('chamados.show', $chamado))
-            ->post(route('chamados.converter', $chamado))
-            ->assertRedirect(route('chamados.show', $chamado))
-            ->assertSessionHasErrors('chamado');
+        $this->from(route('ordens.create', ['id_chamado' => $chamado->id_chamado]))
+            ->post(route('ordens.store'), [
+                'id_chamado' => $chamado->id_chamado,
+                'id_tecnico' => $tecnico->id_usuario,
+            ])
+            ->assertRedirect(route('ordens.create', ['id_chamado' => $chamado->id_chamado]))
+            ->assertSessionHasErrors('id_chamado');
         $this->assertSame(1, OrdemServico::where('id_chamado', $chamado->id_chamado)->count());
+    }
+
+    public function test_tecnico_nao_pode_acessar_abertura_de_os(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $tecnico = $this->criarUsuario('Técnico', 'tecnico@teste.local');
+
+        $this->actingAs($tecnico)
+            ->get(route('ordens.create'))
+            ->assertForbidden();
+        $this->post(route('ordens.store'), [])
+            ->assertForbidden();
     }
 
     private function criarUsuario(string $nomePerfil, string $email): User

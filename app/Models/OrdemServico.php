@@ -13,6 +13,7 @@ class OrdemServico extends Model
     protected $primaryKey = 'id_ordem_servico';
 
     protected $fillable = [
+        'id_chamado',
         'id_tipo_manutencao',
         'id_maquina',
         'id_usuario',
@@ -26,7 +27,6 @@ class OrdemServico extends Model
         'data_inicio_atendimento',
         'data_fechamento',
         'tempo_parada_minutos',
-        'id_chamado',
         'data_programada',
         'observacoes_pcm',
     ];

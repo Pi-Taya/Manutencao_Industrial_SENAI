@@ -6,16 +6,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Chamado;
 use App\Models\Maquina;
-use App\Models\OrdemServico;
-use App\Models\Armazena;
-use App\Models\HistoricoMaquina;
-use App\Models\StatusPrioridade;
-use App\Models\StatusMaquina;
-use App\Models\TipoManutencao;
 use App\Services\ChamadoService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use InvalidArgumentException;
 
@@ -129,7 +122,7 @@ class ChamadoController extends Controller
             403
         );
 
-        $chamado->load('maquina.setor', 'solicitante');
+        $chamado->load('maquina.setor', 'solicitante', 'ordemServico');
 
         return view('chamados.show', [
             'chamado'    => $chamado,
@@ -143,93 +136,17 @@ class ChamadoController extends Controller
     // botão "Transformar em OS"
     public function converter(Request $request, Chamado $chamado): RedirectResponse
     {
-        try {
-            $idOrdemServico = DB::transaction(function () use ($request, $chamado) {
-                $chamadoBloqueado = Chamado::whereKey($chamado->id_chamado)
-                    ->lockForUpdate()
-                    ->firstOrFail();
-                $chamadoBloqueado->load(['maquina', 'solicitante']);
+        abort_unless($this->service->podeConverterChamado($this->perfil($request)), 403);
 
-                $agora = now();
-                $dadosChamado = $chamadoBloqueado->paraServico();
-                $dadosConversao = $this->service->converterEmOrdemServico(
-                    $dadosChamado,
-                    $request->user()->id_usuario,
-                    $this->perfil($request),
-                    $agora
-                );
-                $historicoChamado = $this->service->historicoParaOrdemServico($dadosConversao);
-
-                $maquina = Maquina::whereKey($historicoChamado['id_maquina'])
-                    ->where('status', true)
-                    ->first();
-                if (!$maquina) {
-                    throw new InvalidArgumentException('A máquina vinculada ao chamado está inativa.');
-                }
-
-                $tipoManutencao = TipoManutencao::where('nome_manutencao', 'Corretiva')
-                    ->where('status', true)
-                    ->first();
-                if (!$tipoManutencao) {
-                    throw new InvalidArgumentException('Cadastre um tipo de manutenção corretiva ativo antes de converter o chamado.');
-                }
-
-                $prioridade = StatusPrioridade::where('nome_prioridade', $historicoChamado['prioridade'])->firstOrFail();
-                $ordemServico = OrdemServico::create([
-                    'id_chamado' => $chamadoBloqueado->id_chamado,
-                    'id_maquina' => $maquina->id_maquina,
-                    'id_tipo_manutencao' => $tipoManutencao->id_tipo_manutencao,
-                    'id_usuario' => $historicoChamado['id_solicitante'],
-                    'id_status_prioridade' => $prioridade->id_status_prioridade,
-                    'descricao_falha' => $historicoChamado['descricao_falha'],
-                    'parou_producao' => $historicoChamado['situacao_maquina'] === 'parada',
-                    'status' => 'Aberta',
-                    'data_abertura' => $agora,
-                    'data_previsao' => $historicoChamado['data_previsao'],
-                    'observacoes_pcm' => sprintf(
-                        'Convertida do chamado %s. Sintoma: %s. Risco à segurança: %s. Risco ao meio ambiente: %s.',
-                        $historicoChamado['numero_chamado'],
-                        $dadosChamado['sintoma'],
-                        $historicoChamado['risco_seguranca'] ? 'Sim' : 'Não',
-                        $historicoChamado['risco_meio_ambiente'] ? 'Sim' : 'Não'
-                    ),
-                ]);
-
-                $registroHistorico = HistoricoMaquina::create([
-                    'data_modificacao' => $agora,
-                    'status_anterior' => 'Aberta',
-                    'status_atual' => 'Aberta',
-                    'observacao' => 'Ordem de Serviço criada a partir do chamado ' . $historicoChamado['numero_chamado'] . '.',
-                ]);
-
-                Armazena::create([
-                    'id_ordem_servico' => $ordemServico->id_ordem_servico,
-                    'id_historico' => $registroHistorico->id_historico,
-                    'id_maquina' => $maquina->id_maquina,
-                ]);
-
-                if ($historicoChamado['situacao_maquina'] === 'parada') {
-                    $statusEmManutencao = StatusMaquina::where('estado_da_maquina', 'Em Manutenção')->first();
-                    if ($statusEmManutencao) {
-                        $maquina->update(['id_status_maquina' => $statusEmManutencao->id_status_maquina]);
-                    }
-                }
-
-                $chamadoBloqueado->update([
-                    'status' => 'Convertido',
-                    'id_pcm' => $request->user()->id_usuario,
-                    'data_conversao' => $agora,
-                    'id_ordem_servico' => $ordemServico->id_ordem_servico,
-                ]);
-
-                return $ordemServico->id_ordem_servico;
-            });
-        } catch (InvalidArgumentException $e) {
-            return back()->withErrors(['chamado' => $e->getMessage()]);
+        if ($chamado->ordemServico) {
+            return redirect()->route('ordens.show', $chamado->ordemServico->id_ordem_servico);
         }
 
-        return redirect()->route('ordens.show', $idOrdemServico)
-            ->with('success', 'Chamado convertido em Ordem de Serviço com sucesso.');
+        if ($chamado->status !== 'Aberto') {
+            return back()->withErrors(['chamado' => 'Somente chamados abertos podem gerar uma Ordem de Serviço.']);
+        }
+
+        return redirect()->route('ordens.create', ['id_chamado' => $chamado->id_chamado]);
     }
 
     // ---- auxiliares ----

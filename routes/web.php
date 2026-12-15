@@ -60,8 +60,14 @@ Route::middleware(['auth'])->group(function () {
         Route::resource('maquinas', MaquinaController::class)->only(['index', 'show']);
     });
 
-    Route::middleware(['perfil:Administrador,Gestor,PCM,Técnico'])->group(function () {
-        Route::resource('ordens', OrdemServicoController::class)->only(['index', 'create', 'store', 'show']);
+    Route::middleware(['perfil:PCM,Gestor,Administrador'])->group(function () {
+        Route::get('ordens/abrir', [OrdemServicoController::class, 'create'])->name('ordens.create');
+        Route::post('ordens', [OrdemServicoController::class, 'store'])->name('ordens.store');
+    });
+
+    Route::middleware(['perfil:Técnico,Gestor,Administrador,PCM'])->group(function () {
+        Route::get('ordens', [OrdemServicoController::class, 'index'])->name('ordens.index');
+        Route::get('ordens/{id}', [OrdemServicoController::class, 'show'])->name('ordens.show');
     });
 
     Route::middleware(['perfil:Técnico,Gestor,Administrador'])->group(function () {

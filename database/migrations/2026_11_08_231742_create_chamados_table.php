@@ -14,9 +14,6 @@ return new class extends Migration
             $table->foreignId('id_operador')->constrained('users', 'id_usuario');
             $table->foreignId('id_maquina')->constrained('maquinas', 'id_maquina');
             $table->foreignId('id_pcm')->nullable()->constrained('users', 'id_usuario');
-            $table->foreignId('id_ordem_servico')->nullable()->unique()
-                ->constrained('ordem_servicos', 'id_ordem_servico');
-
             // Dados do formulário
             $table->string('situacao_maquina', 50);
             $table->boolean('risco_seguranca')->default(false);

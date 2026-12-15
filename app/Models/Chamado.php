@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 // Model: só acesso ao banco e relacionamentos. As regras ficam no ChamadoService.
 class Chamado extends Model
@@ -28,7 +29,6 @@ class Chamado extends Model
         'prazo_atendimento',
         'id_pcm',
         'data_conversao',
-        'id_ordem_servico',
     ];
 
     protected $casts = [
@@ -51,9 +51,9 @@ class Chamado extends Model
         return $this->belongsTo(Maquina::class, 'id_maquina', 'id_maquina');
     }
 
-    public function ordemServico(): BelongsTo
+    public function ordemServico(): HasOne
     {
-        return $this->belongsTo(OrdemServico::class, 'id_ordem_servico', 'id_ordem_servico');
+        return $this->hasOne(OrdemServico::class, 'id_chamado', 'id_chamado');
     }
 
     // ---- filtros de consulta ----

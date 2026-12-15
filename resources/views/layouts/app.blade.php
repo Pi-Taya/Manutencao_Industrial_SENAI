@@ -98,6 +98,14 @@
                             </a>
                         </li>
                         @if(in_array($perfilAtual, ['Administrador', 'Gestor', 'PCM']))
+                            <li data-nav-item data-nav-label="abrir os chamado">
+                                <a href="{{ route('ordens.create') }}" class="{{ request()->routeIs('ordens.create') ? 'active' : '' }}">
+                                    <span class="nav-icon" aria-hidden="true">＋</span>
+                                    <span>Abrir OS a partir de Chamado</span>
+                                </a>
+                            </li>
+                        @endif
+                        @if(in_array($perfilAtual, ['Administrador', 'Gestor', 'PCM']))
                             <li data-nav-item data-nav-label="peças estoque">
                                 <a href="{{ route('pecas.index') }}" class="{{ request()->routeIs('pecas.*') ? 'active' : '' }}">
                                     <span class="nav-icon" aria-hidden="true">▦</span>

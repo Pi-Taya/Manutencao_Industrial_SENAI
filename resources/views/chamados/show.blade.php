@@ -60,12 +60,12 @@
         </dl>
     </section>
 
-    @if ($chamado->id_ordem_servico)
+    @if ($chamado->ordemServico)
         <section class="card details-card">
             <h2>Ordem de Serviço vinculada</h2>
             <p>Este chamado foi convertido em uma Ordem de Serviço.</p>
-            <a class="table-link" href="{{ route('ordens.show', $chamado->id_ordem_servico) }}">
-                Consultar OS #{{ $chamado->id_ordem_servico }}
+            <a class="table-link" href="{{ route('ordens.show', $chamado->ordemServico->id_ordem_servico) }}">
+                Consultar OS #{{ $chamado->ordemServico->id_ordem_servico }}
             </a>
         </section>
     @elseif (!empty($permissoes['pode_converter']) && $chamado->status === 'Aberto')

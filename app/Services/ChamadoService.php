@@ -350,32 +350,11 @@ final class ChamadoService // final impede que outras classemherdem ela,pra lóg
 
     public function podeConverterChamado(string $perfil): bool
     {
-        return $perfil === self::PERFIL_PCM;
+        return in_array($perfil, [self::PERFIL_PCM, self::PERFIL_GERENTE, self::PERFIL_ADM], true);
     }
 
     //-----------------------------------------------
 
-       // botão "Transformar em OS": só marca o chamado como Convertido (a OS é criada em outro arquivo)
-       public function converterEmOrdemServico(
-        array $chamado,
-        int|string $idPcm,
-        string $perfil,
-        DateTimeInterface $agora
-    ): array {
-        if (!$this->podeConverterChamado($perfil)) {
-            throw new InvalidArgumentException('Somente a PCM pode transformar chamado em ordem de serviço.');
-        }
-        if (!$this->chamadoAberto($chamado)) {
-            throw new InvalidArgumentException('Este chamado já foi tratado.');
-        }
- 
-        $chamado['status']         = 'Convertido';
-        $chamado['id_pcm']         = $idPcm;
-        $chamado['data_conversao'] = $this->data($agora)->format('Y-m-d H:i:s');
- 
-        return $chamado;
-    }
- 
     // histórico do chamado que a tela de OS usa para pré-preencher a abertura
     public function historicoParaOrdemServico(array $chamado): array
     {

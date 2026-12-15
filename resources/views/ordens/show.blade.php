@@ -56,8 +56,8 @@
         <li><strong>Parou Produção:</strong> {{ $ordem->parou_producao ? 'SIM (Máquina Parada)' : 'NÃO' }}</li>
         <li><strong>Prioridade:</strong> {{ $ordem->prioridade->nome_prioridade ?? 'Não informado' }}</li>
         <li><strong>Tipo de Manutenção:</strong> {{ $ordem->tipoManutencao->nome_manutencao ?? 'Não informado' }}</li>
-        @if($ordem->id_chamado)
-            <li><strong>Chamado relacionado:</strong> #{{ $ordem->id_chamado }}</li>
+        @if($ordem->chamado)
+            <li><strong>Chamado relacionado:</strong> <a class="table-link" href="{{ route('chamados.show', $ordem->chamado) }}">#{{ $ordem->chamado->id_chamado }}</a></li>
         @endif
         <li><strong>Data programada:</strong> {{ $ordem->data_programada ? $ordem->data_programada->format('d/m/Y H:i') : 'Não programada' }}</li>
         @if($ordem->observacoes_pcm)
