@@ -47,9 +47,9 @@ final class ChamadoService // final impede que outras classemherdem ela,pra lóg
      public const PERFIL_TECNICO  = 'Técnico';
      public const PERFIL_OPERADOR = 'Operador';
   
-     // quem abre chamado (matriz: técnico não abre)
+     // Todos os perfis autenticados podem registrar chamados.
      public const PERFIS_ABRIR_CHAMADO = [
-         self::PERFIL_ADM, self::PERFIL_GERENTE, self::PERFIL_PCM, self::PERFIL_OPERADOR,
+         self::PERFIL_ADM, self::PERFIL_GERENTE, self::PERFIL_PCM, self::PERFIL_TECNICO, self::PERFIL_OPERADOR,
      ];
   
      // quem vê chamados (todos)
@@ -169,9 +169,14 @@ final class ChamadoService // final impede que outras classemherdem ela,pra lóg
     }
  
     // prioridade a partir das respostas do questionário
-    public function sugerirPrioridade(string $situacao, bool $riscoSeguranca, string $sintoma): string
+    public function sugerirPrioridade(
+        string $situacao,
+        bool $riscoSeguranca,
+        bool $riscoMeioAmbiente,
+        string $sintoma
+    ): string
     {
-        if ($riscoSeguranca || $situacao === 'parada') {
+        if ($riscoSeguranca || $riscoMeioAmbiente || $situacao === 'parada') {
             return 'Crítica';
         }
         if ($situacao === 'reserva') {
@@ -189,19 +194,17 @@ final class ChamadoService // final impede que outras classemherdem ela,pra lóg
         if (empty($c['id_operador'])) {
             $erros[] = 'Informe o solicitante.';
         }
-        if (trim((string) ($c['setor'] ?? '')) === '') {
-            $erros[] = 'Informe o setor / linha de produção.';
-        }
         if (empty($c['id_maquina'])) {
             $erros[] = 'Informe o equipamento.';
         }
         if (!isset(self::SITUACOES_MAQUINA[$c['situacao_maquina'] ?? ''])) {
             $erros[] = 'Informe se a máquina está parada.';
         }
-        // aceita true/false, 1/0, "sim"/"não" vindos do formulário
-        if (!isset($c['risco_seguranca'])
-            || filter_var($c['risco_seguranca'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) === null) {
-            $erros[] = 'Informe se há risco de segurança ou meio ambiente.';
+        foreach (['risco_seguranca' => 'segurança', 'risco_meio_ambiente' => 'meio ambiente'] as $campo => $rotulo) {
+            if (!isset($c[$campo])
+                || filter_var($c[$campo], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) === null) {
+                $erros[] = "Informe se há risco à {$rotulo}.";
+            }
         }
         if (!isset(self::SINTOMAS[$c['sintoma'] ?? ''])) {
             $erros[] = 'Selecione o sintoma observado.';
@@ -216,7 +219,6 @@ final class ChamadoService // final impede que outras classemherdem ela,pra lóg
     // botão "Concluir chamado e enviar para a lista": monta o chamado novo, pronto para salvar
     public function abrirChamado(array $dados, string $perfil, DateTimeInterface $agora): array
     {
-        // técnico não abre chamado
         if (!$this->perfilPodeAbrirChamado($perfil)) {
             throw new InvalidArgumentException('Seu perfil não tem permissão para abrir chamado.');
         }
@@ -227,18 +229,23 @@ final class ChamadoService // final impede que outras classemherdem ela,pra lóg
         }
  
         $abertura   = $this->data($agora);
-        $risco      = filter_var($dados['risco_seguranca'], FILTER_VALIDATE_BOOLEAN);
-        $prioridade = $this->sugerirPrioridade($dados['situacao_maquina'], $risco, $dados['sintoma']);
+        $riscoSeguranca = filter_var($dados['risco_seguranca'], FILTER_VALIDATE_BOOLEAN);
+        $riscoMeioAmbiente = filter_var($dados['risco_meio_ambiente'], FILTER_VALIDATE_BOOLEAN);
+        $prioridade = $this->sugerirPrioridade(
+            $dados['situacao_maquina'],
+            $riscoSeguranca,
+            $riscoMeioAmbiente,
+            $dados['sintoma']
+        );
  
         return [
             'id_operador'       => $dados['id_operador'],
-            'setor'             => trim($dados['setor']),
             'id_maquina'        => $dados['id_maquina'],
             'situacao_maquina'  => $dados['situacao_maquina'],
-            'risco_seguranca'   => $risco,
+            'risco_seguranca'   => $riscoSeguranca,
+            'risco_meio_ambiente' => $riscoMeioAmbiente,
             'sintoma'           => $dados['sintoma'],
             'descricao'         => trim($dados['descricao']),
-            'anexo'             => $dados['anexo'] ?? null, // caminho do arquivo (o upload é do Controller)
             'prioridade'        => $prioridade,
             'status'            => 'Aberto',
             'data_abertura'     => $abertura->format('Y-m-d H:i:s'),
@@ -268,11 +275,13 @@ final class ChamadoService // final impede que outras classemherdem ela,pra lóg
         return [
             'id'         => $chamado['id_chamado'],
             'numero'     => $this->numeroChamado((int) $chamado['id_chamado'], $chamado['data_abertura']),
-            'maquina'    => 'ID' . $chamado['id_maquina'],
-            'operador'   => 'ID' . $chamado['id_operador'],
+            'maquina'    => $chamado['nome_maquina'] ?? 'ID' . $chamado['id_maquina'],
+            'operador'   => $chamado['nome_solicitante'] ?? 'ID' . $chamado['id_operador'],
             'prioridade' => $prioridade,
             'status'     => $chamado['status'] ?? 'Aberto',
             'cor'        => self::COR_PRIORIDADE[$prioridade] ?? 'verde',
+            'data_abertura' => $chamado['data_abertura'] ?? null,
+            'data_conversao' => $chamado['data_conversao'] ?? null,
             'atrasado'   => $prazo !== null
                 && $this->atendimentoAtrasado($this->data($prazo), $agora, !$this->chamadoAberto($chamado)),
         ];
@@ -375,12 +384,11 @@ final class ChamadoService // final impede que outras classemherdem ela,pra lóg
             'numero_chamado'   => $this->numeroChamado((int) $chamado['id_chamado'], $chamado['data_abertura']),
             'id_maquina'       => $chamado['id_maquina'],
             'id_solicitante'   => $chamado['id_operador'],
-            'setor'            => $chamado['setor'],
             'situacao_maquina' => $chamado['situacao_maquina'],
             'risco_seguranca'  => $chamado['risco_seguranca'],
+            'risco_meio_ambiente' => $chamado['risco_meio_ambiente'],
             'sintoma'          => $chamado['sintoma'],
             'descricao_falha'  => $chamado['descricao'],
-            'anexo'            => $chamado['anexo'] ?? null,
             'prioridade'       => $chamado['prioridade'],
             'data_previsao'    => $chamado['prazo_atendimento'], // o prazo conta desde a abertura do chamado
             'tipo_manutencao'  => 'Corretiva',

@@ -91,4 +91,9 @@ class OrdemServico extends Model
     {
         return $this->belongsTo(ParecerTecnico::class, 'id_parecer', 'id_parecer');
     }
+
+    public function chamado()
+    {
+        return $this->belongsTo(Chamado::class, 'id_chamado', 'id_chamado');
+    }
 }

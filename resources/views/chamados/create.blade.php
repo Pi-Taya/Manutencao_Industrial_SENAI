@@ -1,12 +1,19 @@
 @extends('layouts.app')
 
-@section('title', 'Abrir Chamado - PITAYA Control')
+@section('title', 'Abrir chamado - PITAYA Control')
 
 @section('content')
+    <header class="page-header">
+        <div>
+            <p class="page-eyebrow">Central de atendimento</p>
+            <h1>Novo chamado</h1>
+        </div>
+        <a class="btn-secondary" href="{{ route('chamados.index') }}">Voltar aos chamados</a>
+    </header>
 
     @if ($errors->any())
-        <div>
-            <strong>Erro:</strong>
+        <div class="alert alert-danger" role="alert">
+            <strong>Não foi possível registrar o chamado:</strong>
             <ul>
                 @foreach ($errors->all() as $erro)
                     <li>{{ $erro }}</li>
@@ -15,73 +22,75 @@
         </div>
     @endif
 
-    <h1>Novo Chamado</h1>
-    <p><a href="{{ route('chamados.index') }}">← Voltar para a lista</a></p>
-
-    <form method="POST" action="{{ route('chamados.store') }}" enctype="multipart/form-data">
+    <form method="POST" action="{{ route('chamados.store') }}" class="card form-card">
         @csrf
 
-        <p>
-            <label for="setor">Setor / Linha de Produção (opcional — puxa da máquina se vazio):</label><br>
-            <input type="text" id="setor" name="setor" value="{{ old('setor') }}">
-        </p>
-
-        <p>
-            <label for="id_maquina">Equipamento (Máquina):</label><br>
+        <div class="form-field">
+            <label for="id_maquina">Máquina ou equipamento *</label>
             <select id="id_maquina" name="id_maquina" required>
-                <option value="">Selecione a máquina...</option>
+                <option value="">Selecione a máquina</option>
                 @foreach ($maquinas as $maquina)
                     <option value="{{ $maquina->id_maquina }}" {{ old('id_maquina') == $maquina->id_maquina ? 'selected' : '' }}>
                         {{ $maquina->codigo_tag }} — {{ $maquina->nome_maquina }}
                     </option>
                 @endforeach
             </select>
-        </p>
+        </div>
 
-        <p>
-            <strong>A máquina está parada?</strong><br>
+        <fieldset class="form-field">
+            <legend>A máquina está parada? *</legend>
             @foreach ($situacoes as $valor => $texto)
-                <label>
+                <label class="checkbox-field">
                     <input type="radio" name="situacao_maquina" value="{{ $valor }}" {{ old('situacao_maquina') === $valor ? 'checked' : '' }} required>
-                    {{ $texto }}
-                </label><br>
+                    <span>{{ $texto }}</span>
+                </label>
             @endforeach
-        </p>
+        </fieldset>
 
-        <p>
-            <strong>Há risco de segurança ou meio ambiente?</strong><br>
-            <label>
-                <input type="radio" name="risco_seguranca" value="1" {{ old('risco_seguranca') === '1' ? 'checked' : '' }} required> Sim
+        <fieldset class="form-field">
+            <legend>Há risco à segurança? *</legend>
+            <label class="checkbox-field">
+                <input type="radio" name="risco_seguranca" value="1" {{ old('risco_seguranca') === '1' ? 'checked' : '' }} required>
+                <span>Sim</span>
             </label>
-            <label>
-                <input type="radio" name="risco_seguranca" value="0" {{ old('risco_seguranca') === '0' ? 'checked' : '' }} required> Não
+            <label class="checkbox-field">
+                <input type="radio" name="risco_seguranca" value="0" {{ old('risco_seguranca') === '0' ? 'checked' : '' }} required>
+                <span>Não</span>
             </label>
-        </p>
+        </fieldset>
 
-        <p>
-            <label for="sintoma">Sintoma observado:</label><br>
+        <fieldset class="form-field">
+            <legend>Há risco ao meio ambiente? *</legend>
+            <label class="checkbox-field">
+                <input type="radio" name="risco_meio_ambiente" value="1" {{ old('risco_meio_ambiente') === '1' ? 'checked' : '' }} required>
+                <span>Sim</span>
+            </label>
+            <label class="checkbox-field">
+                <input type="radio" name="risco_meio_ambiente" value="0" {{ old('risco_meio_ambiente') === '0' ? 'checked' : '' }} required>
+                <span>Não</span>
+            </label>
+        </fieldset>
+
+        <div class="form-field">
+            <label for="sintoma">Sintoma observado *</label>
             <select id="sintoma" name="sintoma" required>
-                <option value="">Selecione o sintoma...</option>
+                <option value="">Selecione o sintoma</option>
                 @foreach ($sintomas as $valor => $texto)
                     <option value="{{ $valor }}" {{ old('sintoma') === $valor ? 'selected' : '' }}>
                         {{ $texto }}
                     </option>
                 @endforeach
             </select>
-        </p>
+        </div>
 
-        <p>
-            <label for="descricao">Descrição detalhada do problema:</label><br>
-            <textarea id="descricao" name="descricao" rows="4" cols="50" required>{{ old('descricao') }}</textarea>
-        </p>
+        <div class="form-field">
+            <label for="descricao">Descrição detalhada do problema *</label>
+            <textarea id="descricao" name="descricao" rows="5" required>{{ old('descricao') }}</textarea>
+        </div>
 
-        <p>
-            <label for="anexo">Foto, vídeo ou áudio (opcional):</label><br>
-            <input type="file" id="anexo" name="anexo" accept=".jpg,.jpeg,.png,.mp4,.mov,.mp3,.m4a,.wav">
-        </p>
-
-        <p>
-            <button type="submit">Concluir chamado e enviar para a lista</button>
-        </p>
+        <div class="form-actions">
+            <button type="submit">Enviar chamado</button>
+            <a class="btn-secondary" href="{{ route('chamados.index') }}">Cancelar</a>
+        </div>
     </form>
 @endsection

@@ -33,8 +33,6 @@ Route::middleware(['auth'])->group(function () {
     });
 
     Route::middleware(['perfil:Administrador,Gestor,PCM,Técnico,Operador'])->group(function () {
-        Route::get('/chamados-aguardando', fn () => 'Área do Operador — Módulo de Chamados em desenvolvimento.')
-            ->name('chamados.aguardando');
         Route::view('/perguntas-frequentes', 'faqs.index')->name('ajuda.index');
     });
 

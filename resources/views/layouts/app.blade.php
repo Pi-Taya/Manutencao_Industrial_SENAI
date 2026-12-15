@@ -27,7 +27,7 @@
     <div class="app-shell">
         <aside class="sidebar">
             <a class="sidebar-logo"
-                href="{{ route($perfilAtual === 'Operador' ? 'chamados.aguardando' : 'painel') }}"
+                href="{{ route($perfilAtual === 'Operador' ? 'chamados.index' : 'painel') }}"
                 aria-label="PITAYA Control - Painel Geral">
                 <img src="{{ asset('images/logo_pitaya.png') }}" alt="PITAYA Control">
             </a>
@@ -39,13 +39,6 @@
                             <a href="{{ route('painel') }}" class="{{ request()->routeIs('painel') ? 'active' : '' }}">
                                 <span class="nav-icon" aria-hidden="true">⌂</span>
                                 <span>Painel Geral</span>
-                            </a>
-                        </li>
-                    @else
-                        <li data-nav-item data-nav-label="central de chamados chamados">
-                            <a href="{{ route('chamados.aguardando') }}" class="{{ request()->routeIs('chamados.*') ? 'active' : '' }}">
-                                <span class="nav-icon" aria-hidden="true">▤</span>
-                                <span>Central de Chamados</span>
                             </a>
                         </li>
                     @endif

@@ -17,12 +17,11 @@ class Chamado extends Model
     protected $fillable = [
         'id_operador',
         'id_maquina',
-        'setor',
         'situacao_maquina',
         'risco_seguranca',
+        'risco_meio_ambiente',
         'sintoma',
         'descricao',
-        'anexo',
         'prioridade',
         'status',
         'data_abertura',
@@ -34,6 +33,7 @@ class Chamado extends Model
 
     protected $casts = [
         'risco_seguranca'   => 'boolean',
+        'risco_meio_ambiente' => 'boolean',
         'data_abertura'     => 'datetime',
         'prazo_atendimento' => 'datetime',
         'data_conversao'    => 'datetime',
@@ -41,7 +41,7 @@ class Chamado extends Model
 
     // ---- relacionamentos (ajustar aos nomes dos Models da equipe) ----
 
-    public function operador(): BelongsTo
+    public function solicitante(): BelongsTo
     {
         return $this->belongsTo(User::class, 'id_operador', 'id_usuario');
     }
@@ -49,6 +49,11 @@ class Chamado extends Model
     public function maquina(): BelongsTo
     {
         return $this->belongsTo(Maquina::class, 'id_maquina', 'id_maquina');
+    }
+
+    public function ordemServico(): BelongsTo
+    {
+        return $this->belongsTo(OrdemServico::class, 'id_ordem_servico', 'id_ordem_servico');
     }
 
     // ---- filtros de consulta ----
@@ -72,6 +77,8 @@ class Chamado extends Model
     {
         return $this->getAttributes() + [
             'importancia_maquina' => $this->maquina?->importancia, // coluna a criar em Maquina
+            'nome_maquina' => $this->maquina?->nome_maquina,
+            'nome_solicitante' => $this->solicitante?->nome_usuario,
         ];
     }
 }
