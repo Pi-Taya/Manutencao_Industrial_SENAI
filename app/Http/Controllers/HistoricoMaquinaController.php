@@ -37,7 +37,9 @@ class HistoricoMaquinaController extends Controller
 
     public function show($id): View
     {
-        $registro = Armazena::with(['historico', 'ordemServico', 'maquina'])->findOrFail($id);
+        $registro = Armazena::with(['historico', 'ordemServico', 'maquina'])
+            ->where('id_historico', $id)
+            ->firstOrFail();
 
         return view('historico.show', compact('registro'));
     }
