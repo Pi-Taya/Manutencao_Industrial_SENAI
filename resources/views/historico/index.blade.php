@@ -102,12 +102,12 @@
                                 {{ $item->historico->observacao ?? '-' }}
                             </td>
                             <td class="px-4 py-3 text-center whitespace-nowrap">
-                                <a
-                                    href="{{ route('historico.show', $item->id) }}"
-                                    class="inline-block px-4 py-1.5 rounded-full border border-[#FFCA28] bg-[#23272D] text-white hover:bg-[#FFCA28] hover:text-gray-900 text-xs font-semibold uppercase tracking-wider transition"
-                                >
-                                    DETALHES
-                                </a>
+                            <a
+                                href="{{ route('historico.show', $item->id_historico) }}"
+                                class="inline-block px-4 py-1.5 rounded-full border border-[#FFCA28] bg-[#23272D] text-white hover:bg-[#FFCA28] hover:text-gray-900 text-xs font-semibold uppercase tracking-wider transition"
+                            >
+                                DETALHES
+                            </a>
                             </td>
                         </tr>
                     @empty
