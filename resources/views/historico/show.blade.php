@@ -183,7 +183,7 @@
 
     $prioridade = $registro->ordemServico->prioridade->nome_prioridade
         ?? $registro->ordemServico->statusPrioridade->nome_prioridade
-        ?? 'Prioridade Normal';
+        ?? 'Normal';
 
     $setor = $registro->maquina->setor->nome_setor
         ?? $registro->maquina->setor->nome
@@ -226,7 +226,7 @@
                 <h2 class="resumo-title">RESUMO DA ORDEM DE SERVIÇO</h2>
             </div>
 
-            <span class="badge-prioridade">{{ $prioridade }}</span>
+            <span class="badge-prioridade">Prioridade {{ $prioridade }}</span>
         </div>
 
         <div class="resumo-grid">
