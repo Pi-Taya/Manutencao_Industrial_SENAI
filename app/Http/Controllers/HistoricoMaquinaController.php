@@ -10,12 +10,11 @@ class HistoricoMaquinaController extends Controller
 {
     public function index(Request $request): View
     {
-        $query = Armazena::with(['historico', 'ordemServico', 'maquina'])
+        $query = Armazena::with(['historico', 'ordemServico.prioridade', 'maquina'])
             ->join('historico_maquina', 'armazenas.id_historico', '=', 'historico_maquina.id_historico')
             ->orderByDesc('historico_maquina.data_modificacao')
             ->select('armazenas.*');
 
-        // Filtro de BUSCA (por ID da máquina, código_tag ou nome da máquina)
         if ($request->filled('busca')) {
             $busca = $request->busca;
             $query->whereHas('maquina', function ($q) use ($busca) {
@@ -25,7 +24,6 @@ class HistoricoMaquinaController extends Controller
             });
         }
 
-        // Filtro de STATUS (pela coluna status_atual da tabela historico_maquina)
         if ($request->filled('status')) {
             $query->where('historico_maquina.status_atual', $request->status);
         }

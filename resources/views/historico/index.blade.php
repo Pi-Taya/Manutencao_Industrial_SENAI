@@ -59,7 +59,7 @@
             </a>
         </form>
 
-        {{-- Tabela Original + Coluna AÇÕES --}}
+        {{-- Tabela com Coluna Prioridade e Ações --}}
         <div class="overflow-x-auto">
             <table class="min-w-full border border-gray-200 divide-y divide-gray-200 text-sm">
                 <thead class="bg-gray-50">
@@ -69,7 +69,7 @@
                         <th class="px-4 py-3 text-left font-semibold text-gray-700">Máquina</th>
                         <th class="px-4 py-3 text-left font-semibold text-gray-700">Status Anterior</th>
                         <th class="px-4 py-3 text-left font-semibold text-gray-700">Status Atual</th>
-                        <th class="px-4 py-3 text-left font-semibold text-gray-700">Observação</th>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-700">Prioridade</th>
                         <th class="px-4 py-3 text-center font-semibold text-gray-700">Ações</th>
                     </tr>
                 </thead>
@@ -98,16 +98,16 @@
                                     {{ $item->historico->status_atual }}
                                 </span>
                             </td>
-                            <td class="px-4 py-3 text-gray-600">
-                                {{ $item->historico->observacao ?? '-' }}
+                            <td class="px-4 py-3 text-gray-700 font-medium">
+                                {{ $item->ordemServico->prioridade->nome_prioridade ?? '-' }}
                             </td>
                             <td class="px-4 py-3 text-center whitespace-nowrap">
-                            <a
-                                href="{{ route('historico.show', $item->id_historico) }}"
-                                class="inline-block px-4 py-1.5 rounded-full border border-[#FFCA28] bg-[#23272D] text-white hover:bg-[#FFCA28] hover:text-gray-900 text-xs font-semibold uppercase tracking-wider transition"
-                            >
-                                DETALHES
-                            </a>
+                                <a
+                                    href="{{ route('historico.show', $item->id_historico) }}"
+                                    class="inline-block px-4 py-1.5 rounded-full border border-[#FFCA28] bg-[#23272D] text-white hover:bg-[#FFCA28] hover:text-gray-900 text-xs font-semibold uppercase tracking-wider transition"
+                                >
+                                    DETALHES
+                                </a>
                             </td>
                         </tr>
                     @empty
