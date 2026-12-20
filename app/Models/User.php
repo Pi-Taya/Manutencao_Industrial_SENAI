@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -81,4 +82,13 @@ class User extends Authenticatable
         )->withTimestamps();
     }
 
+    public function agendamentosPrevistos(): HasMany
+    {
+        return $this->hasMany(AgendaPreventiva::class, 'id_tecnico_previsto', 'id_usuario');
+    }
+
+    public function agendamentosCriados(): HasMany
+    {
+        return $this->hasMany(AgendaPreventiva::class, 'id_responsavel', 'id_usuario');
+    }
 }

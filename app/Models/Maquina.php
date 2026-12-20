@@ -55,4 +55,9 @@ class Maquina extends Model
     {
         return $this->hasMany(CronogramaPreventiva::class, 'id_maquina', 'id_maquina');
     }
+
+    public function agendamentosPreventivos(): HasMany
+    {
+        return $this->hasMany(AgendaPreventiva::class, 'id_maquina', 'id_maquina');
+    }
 }

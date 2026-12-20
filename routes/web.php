@@ -12,6 +12,8 @@ use App\Http\Controllers\ChamadoController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\PecaController;
 use App\Http\Controllers\HistoricoMaquinaController;
+use App\Http\Controllers\AgendaController;
+use App\Http\Controllers\IndicadorController;
 
 Route::middleware('guest')->group(function () {
     Route::get('/entrar', [AuthController::class, 'exibirLogin'])->name('login');
@@ -63,6 +65,17 @@ Route::middleware(['auth'])->group(function () {
     Route::middleware(['perfil:PCM,Gestor,Administrador'])->group(function () {
         Route::get('ordens/abrir', [OrdemServicoController::class, 'create'])->name('ordens.create');
         Route::post('ordens', [OrdemServicoController::class, 'store'])->name('ordens.store');
+        Route::get('agenda/novo', [AgendaController::class, 'create'])->name('agenda.create');
+        Route::post('agenda', [AgendaController::class, 'store'])->name('agenda.store');
+    });
+
+    Route::middleware(['perfil:PCM,Gestor,Administrador,Técnico'])->group(function () {
+        Route::get('agenda', [AgendaController::class, 'index'])->name('agenda.index');
+        Route::patch('agenda/{agendamento}/status', [AgendaController::class, 'atualizarStatus'])->name('agenda.status');
+    });
+
+    Route::middleware(['perfil:PCM,Gestor,Administrador'])->group(function () {
+        Route::get('indicadores', [IndicadorController::class, 'index'])->name('indicadores.index');
     });
 
     Route::middleware(['perfil:Técnico,Gestor,Administrador,PCM'])->group(function () {

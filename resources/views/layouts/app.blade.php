@@ -89,6 +89,22 @@
 
                         </li>
                     @endif
+                    @if(in_array($perfilAtual, ['PCM', 'Gestor', 'Administrador', 'Técnico']))
+                        <li data-nav-item data-nav-label="agenda manutenção calendário">
+                            <a href="{{ route('agenda.index') }}" class="{{ request()->routeIs('agenda.*') ? 'active' : '' }}">
+                                <span class="nav-icon" aria-hidden="true">▦</span>
+                                <span>Agenda</span>
+                            </a>
+                        </li>
+                    @endif
+                    @if(in_array($perfilAtual, ['PCM', 'Gestor', 'Administrador']))
+                        <li data-nav-item data-nav-label="indicadores operacionais métricas">
+                            <a href="{{ route('indicadores.index') }}" class="{{ request()->routeIs('indicadores.*') ? 'active' : '' }}">
+                                <span class="nav-icon" aria-hidden="true">▥</span>
+                                <span>Indicadores</span>
+                            </a>
+                        </li>
+                    @endif
 
                     @if(in_array($perfilAtual, ['Gestor', 'PCM', 'Técnico', 'Administrador']))
                         <li data-nav-item data-nav-label="ordens de serviço">
