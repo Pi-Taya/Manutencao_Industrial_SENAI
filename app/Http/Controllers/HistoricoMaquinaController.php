@@ -3,83 +3,42 @@
 namespace App\Http\Controllers;
 
 use App\Models\Armazena;
-use App\Models\Maquina;
-use App\Models\Setor;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class HistoricoMaquinaController extends Controller
 {
-    private const TIPOS_EVENTO = ['Preventiva', 'Corretiva', 'Preditiva', 'Troca de Peça'];
-
     public function index(Request $request): View
     {
-        $dadosValidados = $request->validate([
-            'id_maquina' => ['nullable', 'integer', 'exists:maquinas,id_maquina'],
-            'id_setor' => ['nullable', 'integer', 'exists:setores,id_setor'],
-            'tipo_evento' => ['nullable', 'in:Preventiva,Corretiva,Preditiva,Troca de Peça'],
-            'data_inicial' => ['nullable', 'date_format:Y-m-d'],
-            'data_final' => [
-                'nullable',
-                'date_format:Y-m-d',
-                Rule::when($request->filled('data_inicial'), ['after_or_equal:data_inicial']),
-            ],
-        ], [
-            'data_final.after_or_equal' => 'A data final deve ser igual ou posterior à data inicial.',
-        ]);
+        $query = Armazena::with(['historico', 'ordemServico.prioridade', 'maquina'])
+            ->join('historico_maquina', 'armazenas.id_historico', '=', 'historico_maquina.id_historico')
+            ->orderByDesc('historico_maquina.data_modificacao')
+            ->select('armazenas.*');
 
-        $consulta = Armazena::with([
-            'historico',
-            'ordemServico.tipoManutencao',
-            'maquina.setor',
-        ])->whereHas('historico');
-
-        if (!empty($dadosValidados['id_maquina'])) {
-            $consulta->where('id_maquina', $dadosValidados['id_maquina']);
-        }
-
-        if (!empty($dadosValidados['id_setor'])) {
-            $consulta->whereHas('maquina', fn ($consultaMaquina) => $consultaMaquina->where('id_setor', $dadosValidados['id_setor']));
-        }
-
-        if (!empty($dadosValidados['tipo_evento'])) {
-            if ($dadosValidados['tipo_evento'] === 'Troca de Peça') {
-                $consulta->whereHas('historico', fn ($consultaHistorico) => $consultaHistorico
-                    ->where('observacao', 'like', 'Troca de peça:%'));
-            } else {
-                $consulta->whereHas(
-                    'ordemServico.tipoManutencao',
-                    fn ($consultaTipo) => $consultaTipo->where('nome_manutencao', $dadosValidados['tipo_evento'])
-                );
-            }
-        }
-
-        if (!empty($dadosValidados['data_inicial']) || !empty($dadosValidados['data_final'])) {
-            $consulta->whereHas('historico', function ($consultaHistorico) use ($dadosValidados) {
-                if (!empty($dadosValidados['data_inicial'])) {
-                    $consultaHistorico->whereDate('data_modificacao', '>=', $dadosValidados['data_inicial']);
-                }
-
-                if (!empty($dadosValidados['data_final'])) {
-                    $consultaHistorico->whereDate('data_modificacao', '<=', $dadosValidados['data_final']);
-                }
+        if ($request->filled('busca')) {
+            $busca = $request->busca;
+            $query->whereHas('maquina', function ($q) use ($busca) {
+                $q->where('id_maquina', $busca)
+                  ->orWhere('codigo_tag', 'like', "%{$busca}%")
+                  ->orWhere('nome_maquina', 'like', "%{$busca}%");
             });
         }
 
-        $registros = $consulta
-            ->orderByDesc(
-                \App\Models\HistoricoMaquina::select('data_modificacao')
-                    ->whereColumn('historico_maquina.id_historico', 'armazenas.id_historico')
-                    ->limit(1)
-            )
-            ->paginate(15)
-            ->withQueryString();
+        if ($request->filled('status')) {
+            $query->where('historico_maquina.status_atual', $request->status);
+        }
 
-        $maquinas = Maquina::orderBy('nome_maquina')->get(['id_maquina', 'nome_maquina', 'codigo_tag']);
-        $setores = Setor::orderBy('nome_setor')->get(['id_setor', 'nome_setor']);
-        $tiposEvento = self::TIPOS_EVENTO;
+        $registros = $query->paginate(15);
 
-        return view('historico.index', compact('registros', 'maquinas', 'setores', 'tiposEvento'));
+        return view('historico.index', compact('registros'));
+    }
+
+    public function show($id): View
+    {
+        $registro = Armazena::with(['historico', 'ordemServico', 'maquina'])
+            ->where('id_historico', $id)
+            ->firstOrFail();
+
+        return view('historico.show', compact('registro'));
     }
 }
