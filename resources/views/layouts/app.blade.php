@@ -113,6 +113,7 @@
                                 <span>Ordens de Serviço</span>
                             </a>
                         </li>
+                        {{-- Comentário Laravel - Sob análise
                         @if(in_array($perfilAtual, ['Administrador', 'Gestor', 'PCM']))
                             <li data-nav-item data-nav-label="abrir os chamado">
                                 <a href="{{ route('ordens.create') }}" class="{{ request()->routeIs('ordens.create') ? 'active' : '' }}">
@@ -121,6 +122,7 @@
                                 </a>
                             </li>
                         @endif
+                        --}}
                         @if(in_array($perfilAtual, ['Administrador', 'Gestor', 'PCM']))
                             <li data-nav-item data-nav-label="peças estoque">
                                 <a href="{{ route('pecas.index') }}" class="{{ request()->routeIs('pecas.*') ? 'active' : '' }}">

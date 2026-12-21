@@ -21,6 +21,7 @@ return new class extends Migration
             $table->string('codigo_tag', 50)->unique();
             $table->string('nome_maquina', 100);
             $table->dateTime('data_aquisicao');
+            $table->decimal('limite_inoperacao_horas', 8, 2)->nullable()->default(40);
             $table->boolean('status')->default(true);
             $table->timestamps();
 

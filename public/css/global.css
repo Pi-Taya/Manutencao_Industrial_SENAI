@@ -1024,6 +1024,19 @@ legend {
     margin: 1rem 0 0;
 }
 
+.indicator-limit-card {
+    margin-top: 1rem;
+    border: 2px solid var(--error-text);
+}
+
+.indicator-limit-card > p {
+    color: var(--text-muted);
+}
+
+.indicator-limit-card .data-table .button {
+    white-space: nowrap;
+}
+
 @media (max-width: 760px) {
     .indicator-breakdowns {
         grid-template-columns: 1fr;

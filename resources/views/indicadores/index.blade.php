@@ -80,12 +80,13 @@
         </article>
 
         <article class="card indicator-card">
-            <p class="indicator-label">Paradas de produção</p>
-            <strong class="indicator-value">{{ $indicadores['paradas']['quantidade'] }}</strong>
-            <p>OS que registraram parada no período</p>
+            <p class="indicator-label">Horas paradas — últimos 30 dias</p>
+            <strong class="indicator-value">{{ number_format($indicadores['paradas']['horas_ultimos_30_dias'], 2, ',', '.') }} h</strong>
+            <p>Horas de inoperação em OS corretivas com parada de produção</p>
             <small>
+                {{ $indicadores['paradas']['quantidade'] }} parada(s) e
                 {{ intdiv($indicadores['paradas']['minutos'], 60) }} h
-                {{ $indicadores['paradas']['minutos'] % 60 }} min de parada registrados
+                {{ $indicadores['paradas']['minutos'] % 60 }} min no período filtrado
             </small>
         </article>
 
@@ -160,23 +161,29 @@
 
         <section class="card indicator-machine-card">
             <h2>Máquinas, falhas e paradas no período</h2>
-            @if ($indicadores['maquinas']['por_maquina']->isEmpty())
+            @if ($indicadores['maquinas']['por_maquina'] === [])
                 <p class="empty-state">Nenhuma máquina encontrada para os filtros aplicados.</p>
             @else
                 <div class="table-wrap">
                     <table class="data-table">
                         <thead>
-                            <tr><th>Máquina</th><th>Setor</th><th>Estado atual</th><th>OS</th><th>Paradas</th><th>Tempo parado</th></tr>
+                            <tr><th>Máquina</th><th>Setor</th><th>Estado atual</th><th>OS</th><th>Paradas</th><th>Parada (30 dias)</th><th>MTBF</th></tr>
                         </thead>
                         <tbody>
                             @foreach ($indicadores['maquinas']['por_maquina'] as $linha)
                                 <tr>
-                                    <td>{{ $linha['maquina']->codigo_tag }} — {{ $linha['maquina']->nome_maquina }}</td>
-                                    <td>{{ $linha['maquina']->setor?->nome_setor ?? 'Não informado' }}</td>
-                                    <td>{{ $linha['maquina']->statusMaquina?->estado_da_maquina ?? 'Não informado' }}</td>
+                                    <td>{{ $linha['maquina']['codigo_tag'] }} — {{ $linha['maquina']['nome_maquina'] }}</td>
+                                    <td>{{ $linha['maquina']['nome_setor'] ?? 'Não informado' }}</td>
+                                    <td>{{ $linha['maquina']['estado_da_maquina'] ?? 'Não informado' }}</td>
                                     <td>{{ $linha['ordens'] }}</td>
                                     <td>{{ $linha['paradas'] }}</td>
-                                    <td>{{ intdiv((int) $linha['tempo_parada_minutos'], 60) }} h {{ (int) $linha['tempo_parada_minutos'] % 60 }} min</td>
+                                    <td>
+                                        <span class="badge {{ $linha['classificacao_inoperacao'] === 'Acima do limite de inoperação permitido' ? 'badge-danger' : 'badge-success' }}">
+                                            {{ number_format($linha['horas_paradas_30_dias'], 2, ',', '.') }} / {{ number_format($linha['limite_inoperacao_horas'], 2, ',', '.') }} h
+                                        </span>
+                                        <br><small>{{ $linha['classificacao_inoperacao'] }}</small>
+                                    </td>
+                                    <td>{{ $linha['mtbf_horas'] !== null ? number_format($linha['mtbf_horas'], 2, ',', '.') . ' h' : 'Sem intervalo' }}</td>
                                 </tr>
                             @endforeach
                         </tbody>
@@ -185,6 +192,40 @@
             @endif
         </section>
     </div>
+
+    @if ((auth()->user()->perfil->tipo_perfil ?? '') === 'PCM')
+        <section class="card indicator-limit-card">
+            <h2>Máquinas acima do limite de inoperação</h2>
+            <p>Máquinas que ultrapassaram o limite individual ou o padrão de 40 horas nos últimos 30 dias.</p>
+            @if ($indicadores['maquinas']['acima_limite'] === [])
+                <p class="empty-state">Nenhuma máquina ultrapassou o limite de inoperação.</p>
+            @else
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr><th>Máquina</th><th>Setor</th><th>Horas paradas (30 dias)</th><th>Limite</th><th>Situação</th><th>Ação</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($indicadores['maquinas']['acima_limite'] as $linha)
+                                <tr>
+                                    <td>{{ $linha['maquina']['codigo_tag'] }} — {{ $linha['maquina']['nome_maquina'] }}</td>
+                                    <td>{{ $linha['maquina']['nome_setor'] ?? 'Não informado' }}</td>
+                                    <td>{{ number_format($linha['horas_paradas_30_dias'], 2, ',', '.') }} h</td>
+                                    <td>{{ number_format($linha['limite_inoperacao_horas'], 2, ',', '.') }} h</td>
+                                    <td><span class="badge badge-danger">{{ $linha['classificacao_inoperacao'] }}</span></td>
+                                    <td>
+                                        <a class="button" href="{{ route('agenda.create', ['tipo' => 'Preditiva', 'id_maquina' => $linha['maquina']['id_maquina']]) }}">
+                                            Agendar manutenção preditiva
+                                        </a>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+        </section>
+    @endif
 
     <p class="indicator-footnote">
         MTBF considera intervalos entre OS corretivas não canceladas da mesma máquina. MTTR considera OS concluídas com início de atendimento e fechamento registrados.

@@ -18,11 +18,60 @@ use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use App\Services\IndicadorService;
 use Tests\TestCase;
 
 class IndicadorFlowTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_indicador_puro_recorta_parada_na_janela_e_aplica_limite_especifico(): void
+    {
+        $agora = now();
+        $inicioParada = $agora->copy()->subDays(40);
+        $fimParada = $agora->copy()->subDays(29);
+        $maquinas = [
+            [
+                'id_maquina' => 1,
+                'status' => true,
+                'limite_inoperacao_horas' => 20,
+            ],
+            [
+                'id_maquina' => 2,
+                'status' => true,
+                'limite_inoperacao_horas' => null,
+            ],
+        ];
+        $ordemParada = [
+            'id_ordem_servico' => 1,
+            'id_maquina' => 1,
+            'tipo_manutencao' => 'Corretiva',
+            'status' => 'Concluída',
+            'data_abertura' => $inicioParada,
+            'data_inicio_atendimento' => $inicioParada,
+            'data_fechamento' => $fimParada,
+            'parou_producao' => true,
+            'tempo_parada_horas' => 264,
+        ];
+        $ordemParadaMaquinaDois = $ordemParada;
+        $ordemParadaMaquinaDois['id_ordem_servico'] = 2;
+        $ordemParadaMaquinaDois['id_maquina'] = 2;
+
+        $resultado = app(IndicadorService::class)->calcular(
+            $maquinas,
+            [],
+            [$ordemParada, $ordemParadaMaquinaDois],
+            [],
+            $agora->copy()->subDays(60),
+            $agora,
+            $agora
+        );
+
+        $this->assertSame(24.0, $resultado['maquinas']['por_maquina'][0]['horas_paradas_30_dias']);
+        $this->assertSame('Acima do limite de inoperação permitido', $resultado['maquinas']['por_maquina'][0]['classificacao_inoperacao']);
+        $this->assertSame(40.0, $resultado['maquinas']['por_maquina'][1]['limite_inoperacao_horas']);
+        $this->assertSame('Dentro do limite', $resultado['maquinas']['por_maquina'][1]['classificacao_inoperacao']);
+    }
 
     public function test_indicadores_calculam_mtbf_mttr_paradas_os_preventivas_e_maquinas(): void
     {
@@ -35,6 +84,7 @@ class IndicadorFlowTest extends TestCase
         $hoje = now();
 
         $this->criarOs($maquina, $corretiva, $prioridade, $gestor, $hoje->copy()->subDays(10), true, 240);
+        $this->assertSame('40.00', $maquina->fresh()->limite_inoperacao_horas);
         $this->criarOs($maquina, $corretiva, $prioridade, $gestor, $hoje->copy()->subDays(5), true, 120);
         $this->criarOs($maquina, $preventiva, $prioridade, $gestor, $hoje->copy()->subDays(2), false, null);
 
@@ -62,7 +112,7 @@ class IndicadorFlowTest extends TestCase
             ->assertSee('MTBF')
             ->assertSee('120,00 h')
             ->assertSee('3,00 h')
-            ->assertSee('6 h 0 min')
+            ->assertSee('6,00 h')
             ->assertSee('100,0%')
             ->assertSee($maquina->nome_maquina);
     }
@@ -124,6 +174,32 @@ class IndicadorFlowTest extends TestCase
             ->assertSee('Indicadores Operacionais');
     }
 
+    public function test_pcm_ve_tabela_de_excesso_e_link_de_agendamento_preditivo(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $pcm = $this->criarUsuario('PCM', 'pcm-indicadores@teste.local');
+        $maquina = $this->criarMaquina();
+        $maquina->update(['limite_inoperacao_horas' => 20]);
+        $this->criarOs(
+            $maquina,
+            TipoManutencao::where('nome_manutencao', 'Corretiva')->firstOrFail(),
+            StatusPrioridade::where('nome_prioridade', 'Alta')->firstOrFail(),
+            $pcm,
+            now()->subDays(40),
+            true,
+            60 * 24 * 11
+        );
+
+        $this->actingAs($pcm)
+            ->get(route('indicadores.index', [
+                'inicio' => now()->subDays(60)->toDateString(),
+                'fim' => now()->toDateString(),
+            ]))
+            ->assertOk()
+            ->assertSee('Máquinas acima do limite de inoperação')
+            ->assertSee(route('agenda.create', ['tipo' => 'Preditiva', 'id_maquina' => $maquina->id_maquina]));
+    }
+
     private function criarOs(
         Maquina $maquina,
         TipoManutencao $tipo,
@@ -162,8 +238,8 @@ class IndicadorFlowTest extends TestCase
             'parou_producao' => $parouProducao,
             'data_abertura' => $abertura,
             'data_previsao' => $abertura->copy()->addDay(),
-            'data_inicio_atendimento' => $concluida ? $abertura->copy()->addHour() : null,
-            'data_fechamento' => $concluida ? $abertura->copy()->addHours(1)->addMinutes($tempoParada) : null,
+            'data_inicio_atendimento' => $concluida ? $abertura : null,
+            'data_fechamento' => $concluida ? $abertura->copy()->addMinutes($tempoParada) : null,
             'tempo_parada_minutos' => $tempoParada,
         ]);
     }

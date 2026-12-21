@@ -20,6 +20,7 @@ class Maquina extends Model
         'codigo_tag',
         'nome_maquina',
         'data_aquisicao',
+        'limite_inoperacao_horas',
         'status',
     ];
 
@@ -27,6 +28,7 @@ class Maquina extends Model
     {
         return [
             'data_aquisicao' => 'datetime',
+            'limite_inoperacao_horas' => 'decimal:2',
             'status' => 'boolean',
         ];
     }
