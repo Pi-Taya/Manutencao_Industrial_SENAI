@@ -102,6 +102,7 @@ Route::middleware(['auth'])->group(function () {
 
     Route::middleware(['perfil:Administrador,Gestor,PCM,Técnico'])->group(function () {
         Route::get('historico', [HistoricoMaquinaController::class, 'index'])->name('historico.index');
+        Route::get('historico/{registro}', [HistoricoMaquinaController::class, 'show'])->name('historico.show');
     });
 
     Route::middleware(['perfil:Administrador,Gestor,PCM,Técnico,Operador'])->group(function () {
