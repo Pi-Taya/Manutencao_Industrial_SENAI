@@ -27,7 +27,7 @@
     <div class="app-shell">
         <aside class="sidebar">
             <a class="sidebar-logo"
-                href="{{ route($perfilAtual === 'Operador' ? 'chamados.aguardando' : 'painel') }}"
+                href="{{ route($perfilAtual === 'Operador' ? 'chamados.index' : 'painel') }}"
                 aria-label="PITAYA Control - Painel Geral">
                 <img src="{{ asset('images/logo_pitaya.png') }}" alt="PITAYA Control">
             </a>
@@ -39,13 +39,6 @@
                             <a href="{{ route('painel') }}" class="{{ request()->routeIs('painel') ? 'active' : '' }}">
                                 <span class="nav-icon" aria-hidden="true">⌂</span>
                                 <span>Painel Geral</span>
-                            </a>
-                        </li>
-                    @else
-                        <li data-nav-item data-nav-label="central de chamados chamados">
-                            <a href="{{ route('chamados.aguardando') }}" class="{{ request()->routeIs('chamados.*') ? 'active' : '' }}">
-                                <span class="nav-icon" aria-hidden="true">▤</span>
-                                <span>Central de Chamados</span>
                             </a>
                         </li>
                     @endif
@@ -96,6 +89,22 @@
 
                         </li>
                     @endif
+                    @if(in_array($perfilAtual, ['PCM', 'Gestor', 'Administrador', 'Técnico']))
+                        <li data-nav-item data-nav-label="agenda manutenção calendário">
+                            <a href="{{ route('agenda.index') }}" class="{{ request()->routeIs('agenda.*') ? 'active' : '' }}">
+                                <span class="nav-icon" aria-hidden="true">▦</span>
+                                <span>Agenda</span>
+                            </a>
+                        </li>
+                    @endif
+                    @if(in_array($perfilAtual, ['PCM', 'Gestor', 'Administrador']))
+                        <li data-nav-item data-nav-label="indicadores operacionais métricas">
+                            <a href="{{ route('indicadores.index') }}" class="{{ request()->routeIs('indicadores.*') ? 'active' : '' }}">
+                                <span class="nav-icon" aria-hidden="true">▥</span>
+                                <span>Indicadores</span>
+                            </a>
+                        </li>
+                    @endif
 
                     @if(in_array($perfilAtual, ['Gestor', 'PCM', 'Técnico', 'Administrador']))
                         <li data-nav-item data-nav-label="ordens de serviço">
@@ -104,6 +113,16 @@
                                 <span>Ordens de Serviço</span>
                             </a>
                         </li>
+                        {{-- Comentário Laravel - Sob análise
+                        @if(in_array($perfilAtual, ['Administrador', 'Gestor', 'PCM']))
+                            <li data-nav-item data-nav-label="abrir os chamado">
+                                <a href="{{ route('ordens.create') }}" class="{{ request()->routeIs('ordens.create') ? 'active' : '' }}">
+                                    <span class="nav-icon" aria-hidden="true">＋</span>
+                                    <span>Abrir OS a partir de Chamado</span>
+                                </a>
+                            </li>
+                        @endif
+                        --}}
                         @if(in_array($perfilAtual, ['Administrador', 'Gestor', 'PCM']))
                             <li data-nav-item data-nav-label="peças estoque">
                                 <a href="{{ route('pecas.index') }}" class="{{ request()->routeIs('pecas.*') ? 'active' : '' }}">
@@ -119,13 +138,21 @@
                             </a>
                         </li>
                     @endif
-
+                    
+                    <li data-nav-item data-nav-label="chamados">
+                        <a href="{{ route('chamados.index') }}" class="{{ request()->routeIs('chamados.*') ? 'active' : '' }}">
+                            <span class="nav-icon" aria-hidden="true">&#9086</span>
+                            <span>Chamados</span>
+                        </a>
+                    </li>
+                    
                     <li data-nav-item data-nav-label="ajuda perguntas frequentes">
                         <a href="{{ route('ajuda.index') }}" class="{{ request()->routeIs('ajuda.*') ? 'active' : '' }}">
                             <span class="nav-icon" aria-hidden="true">?</span>
                             <span>Ajuda / Perguntas frequentes</span>
                         </a>
                     </li>
+
                 </ul>
             </nav>
 

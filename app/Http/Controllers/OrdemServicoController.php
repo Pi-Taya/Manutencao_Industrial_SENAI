@@ -18,10 +18,20 @@ use Carbon\Carbon;
 use App\Models\Peca;//usado para pecas
 use App\Models\StatusPeca;//usado para pecas
 use App\Models\Utiliza;//usado para pecas
+use App\Models\Chamado;
+use App\Services\ChamadoService;
+use App\Services\OrdemServicoService;
+use Illuminate\Validation\ValidationException;
 
 
 class OrdemServicoController extends Controller
 {
+    public function __construct(
+        private readonly OrdemServicoService $ordemServicoService,
+        private readonly ChamadoService $chamadoService
+    ) {
+    }
+
     public function index(Request $request)
     {
         $consulta = OrdemServico::with(['maquina', 'solicitante', 'tipoManutencao', 'prioridade', 'tecnicos']);
@@ -40,96 +50,178 @@ class OrdemServicoController extends Controller
         return view('ordens.index', compact('ordens', 'prioridades'));
     }
 
-    public function create()
+    public function create(Request $request)
     {
-        $maquinas = Maquina::where('status', true)->get();
+        abort_unless(
+            $this->ordemServicoService->perfilPodeAbrirOs(Auth::user()->perfil->tipo_perfil ?? ''),
+            403
+        );
+
+        $chamados = Chamado::with(['maquina.setor', 'solicitante'])
+            ->where('status', 'Aberto')
+            ->whereDoesntHave('ordemServico')
+            ->orderByRaw(
+                'CASE prioridade WHEN ? THEN 1 WHEN ? THEN 2 WHEN ? THEN 3 WHEN ? THEN 4 ELSE 5 END',
+                ['Crítica', 'Alta', 'Média', 'Baixa']
+            )
+            ->orderBy('data_abertura')
+            ->get();
+
+        $chamadoSelecionado = null;
+        $dadosChamadoOs = null;
+        if ($request->filled('id_chamado')) {
+            $chamadoSelecionado = $chamados->firstWhere('id_chamado', $request->integer('id_chamado'));
+            abort_if(!$chamadoSelecionado, 404, 'O chamado não está mais disponível para abertura de OS.');
+            $dadosChamadoOs = $this->chamadoService->historicoParaOrdemServico(
+                $chamadoSelecionado->paraServico()
+            );
+        }
+
+        $tecnicosDisponiveis = User::whereHas('perfil', function ($consulta) {
+            $consulta->where('tipo_perfil', 'Técnico');
+        })->where('status', true)->orderBy('nome_usuario')->get();
         $tiposManutencao = TipoManutencao::where('status', true)->orderBy('nome_manutencao')->get();
         $prioridades = StatusPrioridade::all();
 
-        return view('ordens.create', compact('maquinas', 'tiposManutencao', 'prioridades'));
+        return view('ordens.create', compact(
+            'chamados',
+            'chamadoSelecionado',
+            'dadosChamadoOs',
+            'tecnicosDisponiveis',
+            'tiposManutencao',
+            'prioridades'
+        ));
     }
 
     public function store(Request $request)
     {
-        $request->validate([
-            'id_maquina'           => 'required|exists:maquinas,id_maquina',
-            'id_tipo_manutencao'   => 'required|exists:tipo_manutencaos,id_tipo_manutencao',
-            'id_status_prioridade' => 'required|exists:status_prioridades,id_status_prioridade',
-            'descricao_falha'      => 'required|string|max:255',
-        ]);
+        abort_unless(
+            $this->ordemServicoService->perfilPodeAbrirOs(Auth::user()->perfil->tipo_perfil ?? ''),
+            403
+        );
 
-        if (!Maquina::whereKey($request->id_maquina)->where('status', true)->exists()) {
-            return back()->withErrors(['id_maquina' => 'Selecione uma máquina ativa.'])->withInput();
-        }
-
-        if (!TipoManutencao::whereKey($request->id_tipo_manutencao)->where('status', true)->exists()) {
-            return back()->withErrors(['id_tipo_manutencao' => 'Selecione um tipo de manutenção ativo.'])->withInput();
-        }
-
-        $perfil = Auth::user()->perfil->tipo_perfil ?? '';
-        $podePlanejar = in_array($perfil, ['Gestor', 'PCM'], true);
-
-        $enviouDadosPlanejamento = $request->filled('id_chamado')
-            || $request->filled('data_programada')
-            || $request->filled('observacoes_pcm');
-
-        if (!$podePlanejar && $enviouDadosPlanejamento) {
-            abort(403, 'Somente Gestor ou PCM podem informar dados de planejamento.');
-        }
-
-        $prioridade = StatusPrioridade::findOrFail($request->id_status_prioridade);
-        $horasSla = explode(':', $prioridade->tempo_limite_atendimento)[0] ?? 24;
-        $agora = Carbon::now();
-        $dataPrevisao = $agora->copy()->addHours((int)$horasSla);
-        $parouProducao = $request->boolean('parou_producao');
-
-        $os = DB::transaction(function () use ($request, $agora, $dataPrevisao, $parouProducao) {
-            // 1. Criar a Ordem de Serviço
-            $novaOs = OrdemServico::create([
-                'id_maquina'           => $request->id_maquina,
-                'id_tipo_manutencao'   => $request->id_tipo_manutencao,
-                'id_usuario'           => Auth::id(),
-                'id_status_prioridade' => $request->id_status_prioridade,
-                'descricao_falha'      => $request->descricao_falha,
-                'parou_producao'       => $parouProducao,
-                'status'               => 'Aberta',
-                'data_abertura'        => $agora,
-                'data_previsao'        => $dataPrevisao,
+        $idOrdemServico = DB::transaction(function () use ($request) {
+            $dados = $request->validate([
+                'id_chamado' => ['required', 'integer', 'exists:chamados,id_chamado'],
+                'id_tecnico' => ['required', 'integer', 'exists:users,id_usuario'],
+                'data_programada' => ['nullable', 'date'],
+                'observacoes_pcm' => ['nullable', 'string', 'max:5000'],
+            ], [
+                'id_chamado.required' => 'Selecione um chamado aberto para gerar a Ordem de Serviço.',
+                'id_tecnico.required' => 'Selecione o técnico responsável pela Ordem de Serviço.',
             ]);
 
-            // 2. Gravar o registro inicial na Auditoria (Histórico de Máquinas)
+            $chamado = Chamado::with(['maquina.setor', 'solicitante'])
+                ->whereKey($dados['id_chamado'])
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($chamado->status !== 'Aberto' || $chamado->ordemServico()->exists()) {
+                throw ValidationException::withMessages([
+                    'id_chamado' => 'Este chamado já foi tratado ou convertido em uma Ordem de Serviço.',
+                ]);
+            }
+
+            $tecnico = User::whereKey($dados['id_tecnico'])
+                ->where('status', true)
+                ->whereHas('perfil', fn($consulta) => $consulta->where('tipo_perfil', 'Técnico'))
+                ->first();
+            if (!$tecnico) {
+                throw ValidationException::withMessages([
+                    'id_tecnico' => 'Selecione um técnico ativo para assumir a Ordem de Serviço.',
+                ]);
+            }
+
+            $dadosChamadoOs = $this->chamadoService->historicoParaOrdemServico($chamado->paraServico());
+            $maquina = $chamado->maquina;
+            if (!$maquina || !$maquina->status) {
+                throw ValidationException::withMessages([
+                    'id_chamado' => 'A máquina vinculada ao chamado está inativa.',
+                ]);
+            }
+
+            $tipoManutencao = TipoManutencao::where('nome_manutencao', 'Corretiva')
+                ->where('status', true)
+                ->first();
+            if (!$tipoManutencao) {
+                throw ValidationException::withMessages([
+                    'id_chamado' => 'Cadastre um tipo de manutenção corretiva ativo antes de abrir a OS.',
+                ]);
+            }
+
+            $prioridade = StatusPrioridade::where('nome_prioridade', $dadosChamadoOs['prioridade'])->first();
+            if (!$prioridade) {
+                throw ValidationException::withMessages([
+                    'id_chamado' => 'A prioridade do chamado não está configurada para gerar a OS.',
+                ]);
+            }
+
+            $agora = Carbon::now();
+            $parouProducao = $dadosChamadoOs['situacao_maquina'] === 'parada';
+            $sintoma = ChamadoService::SINTOMAS[$dadosChamadoOs['sintoma']] ?? $dadosChamadoOs['sintoma'];
+            $descricaoFalha = mb_substr($sintoma . ': ' . $dadosChamadoOs['descricao_falha'], 0, 255);
+            $observacoes = sprintf(
+                'Chamado %s. Risco à segurança: %s. Risco ao meio ambiente: %s.',
+                $dadosChamadoOs['numero_chamado'],
+                $dadosChamadoOs['risco_seguranca'] ? 'Sim' : 'Não',
+                $dadosChamadoOs['risco_meio_ambiente'] ? 'Sim' : 'Não'
+            );
+            if (!empty($dados['observacoes_pcm'])) {
+                $observacoes .= "\n" . trim($dados['observacoes_pcm']);
+            }
+
+            $ordem = OrdemServico::create([
+                'id_chamado' => $chamado->id_chamado,
+                'id_maquina' => $maquina->id_maquina,
+                'id_tipo_manutencao' => $tipoManutencao->id_tipo_manutencao,
+                'id_usuario' => $chamado->id_operador,
+                'id_status_prioridade' => $prioridade->id_status_prioridade,
+                'descricao_falha' => $descricaoFalha,
+                'parou_producao' => $parouProducao,
+                'status' => 'Aberta',
+                'data_abertura' => $agora,
+                'data_previsao' => $dadosChamadoOs['data_previsao'] ?? $agora->copy()->addDay(),
+                'data_programada' => $dados['data_programada'] ?? null,
+                'observacoes_pcm' => $observacoes,
+            ]);
+            $ordem->tecnicos()->attach($tecnico->id_usuario);
+
             $historico = HistoricoMaquina::create([
                 'data_modificacao' => $agora,
-                'status_anterior'  => 'Aberta',
-                'status_atual'     => 'Aberta',
-                'observacao'       => 'Abertura da OS: ' . $request->descricao_falha,
+                'status_anterior' => 'Aberta',
+                'status_atual' => 'Aberta',
+                'observacao' => 'Ordem de Serviço criada a partir do chamado ' . $dadosChamadoOs['numero_chamado'] . '.',
             ]);
-
             Armazena::create([
-                'id_ordem_servico' => $novaOs->id_ordem_servico,
-                'id_historico'     => $historico->id_historico,
-                'id_maquina'       => $novaOs->id_maquina,
+                'id_ordem_servico' => $ordem->id_ordem_servico,
+                'id_historico' => $historico->id_historico,
+                'id_maquina' => $maquina->id_maquina,
             ]);
 
-            // 3. Regra de Negócio RN04: Atualiza a máquina para "Em Manutenção" se parou a produção
             if ($parouProducao) {
                 $statusEmManutencao = StatusMaquina::where('estado_da_maquina', 'Em Manutenção')->first();
                 if ($statusEmManutencao) {
-                    Maquina::where('id_maquina', $request->id_maquina)
-                        ->update(['id_status_maquina' => $statusEmManutencao->id_status_maquina]);
+                    $maquina->update(['id_status_maquina' => $statusEmManutencao->id_status_maquina]);
                 }
             }
 
-            return $novaOs;
+            $chamado->update([
+                'status' => 'Convertido',
+                'id_pcm' => Auth::user()->id_usuario,
+                'data_conversao' => $agora,
+            ]);
+
+            return $ordem->id_ordem_servico;
         });
 
-        return redirect()->route('ordens.index')
-            ->with('success', "Ordem de Serviço #{$os->id_ordem_servico} criada com sucesso!");
+        return redirect()->route('ordens.show', $idOrdemServico)
+            ->with('success', "Ordem de Serviço #{$idOrdemServico} criada com sucesso.");
     }
 
     public function show($id)
     {
         $ordem = OrdemServico::with([
+            'chamado',
             'maquina.setor',
             'solicitante',
             'tipoManutencao',
@@ -301,11 +393,17 @@ class OrdemServicoController extends Controller
         ]);
 
         $ordem = OrdemServico::findOrFail($id);
+        $usuario = Auth::user();
 
-        $resultado = DB::transaction(function () use ($ordem, $request) {
+        $resultado = DB::transaction(function () use ($ordem, $request, $usuario) {
             $ordemBloqueada = OrdemServico::whereKey($ordem->id_ordem_servico)
                 ->lockForUpdate()
                 ->firstOrFail();
+
+            if (($usuario->perfil->tipo_perfil ?? '') === 'Técnico'
+                && !$ordemBloqueada->tecnicos()->where('users.id_usuario', $usuario->id_usuario)->exists()) {
+                return 'Acesso negado: você só pode registrar peças em Ordens de Serviço nas quais está alocado.';
+            }
 
             if (in_array($ordemBloqueada->status, ['Concluída', 'Cancelada'], true)) {
                 return 'A OS concluída ou cancelada não aceita alterações de peças.';
@@ -372,9 +470,15 @@ class OrdemServicoController extends Controller
      */
     public function removerPeca($idUtiliza)
     {
-        $resultado = DB::transaction(function () use ($idUtiliza) {
+        $usuario = Auth::user();
+        $resultado = DB::transaction(function () use ($idUtiliza, $usuario) {
             $utiliza = Utiliza::whereKey($idUtiliza)->lockForUpdate()->firstOrFail();
             $ordem = OrdemServico::whereKey($utiliza->id_ordem_servico)->lockForUpdate()->firstOrFail();
+            if (($usuario->perfil->tipo_perfil ?? '') === 'Técnico'
+                && !$ordem->tecnicos()->where('users.id_usuario', $usuario->id_usuario)->exists()) {
+                return ['id_ordem_servico' => $ordem->id_ordem_servico, 'erro' => 'Acesso negado: você só pode alterar peças em Ordens de Serviço nas quais está alocado.'];
+            }
+
             if (in_array($ordem->status, ['Concluída', 'Cancelada'], true)) {
                 return ['id_ordem_servico' => $ordem->id_ordem_servico, 'erro' => 'O vínculo de peça em OS concluída ou cancelada é imutável.'];
             }

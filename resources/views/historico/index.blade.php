@@ -9,23 +9,27 @@
 @section('content')
     <header class="page-header page-header--section">
         <div>
-            <p class="page-eyebrow">AUDITORIA OPERACIONAL</p>
+            <p class="page-eyebrow">Auditoria operacional</p>
             <h1>Histórico de Máquinas</h1>
-            <p class="page-description">Linha do tempo de eventos e mudanças de status registradas nas Ordens de Serviço.</p>
+            <p class="page-description">Consulte eventos de manutenção e mudanças de status registrados para cada máquina.</p>
         </div>
     </header>
 
-    @if($errors->any())
+    @if ($errors->any())
         <div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>
     @endif
 
     <form method="GET" action="{{ route('historico.index') }}" class="card history-filter-card">
         <div class="form-grid">
             <div class="form-field">
+                <label for="busca">Buscar máquina</label>
+                <input type="search" id="busca" name="busca" value="{{ request('busca') }}" placeholder="TAG, nome ou ID">
+            </div>
+            <div class="form-field">
                 <label for="id_maquina">Máquina</label>
                 <select id="id_maquina" name="id_maquina">
                     <option value="">Todas as máquinas</option>
-                    @foreach($maquinas as $maquina)
+                    @foreach ($maquinas as $maquina)
                         <option value="{{ $maquina->id_maquina }}" {{ request('id_maquina') == $maquina->id_maquina ? 'selected' : '' }}>
                             {{ $maquina->codigo_tag }} — {{ $maquina->nome_maquina }}
                         </option>
@@ -36,8 +40,10 @@
                 <label for="id_setor">Setor</label>
                 <select id="id_setor" name="id_setor">
                     <option value="">Todos os setores</option>
-                    @foreach($setores as $setor)
-                        <option value="{{ $setor->id_setor }}" {{ request('id_setor') == $setor->id_setor ? 'selected' : '' }}>{{ $setor->nome_setor }}</option>
+                    @foreach ($setores as $setor)
+                        <option value="{{ $setor->id_setor }}" {{ request('id_setor') == $setor->id_setor ? 'selected' : '' }}>
+                            {{ $setor->nome_setor }}
+                        </option>
                     @endforeach
                 </select>
             </div>
@@ -45,8 +51,21 @@
                 <label for="tipo_evento">Tipo de evento/manutenção</label>
                 <select id="tipo_evento" name="tipo_evento">
                     <option value="">Todos os eventos</option>
-                    @foreach($tiposEvento as $tipoEvento)
-                        <option value="{{ $tipoEvento }}" {{ request('tipo_evento') === $tipoEvento ? 'selected' : '' }}>{{ $tipoEvento }}</option>
+                    @foreach ($tiposEvento as $tipoEvento)
+                        <option value="{{ $tipoEvento }}" {{ request('tipo_evento') === $tipoEvento ? 'selected' : '' }}>
+                            {{ $tipoEvento }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="form-field">
+                <label for="status">Status atual</label>
+                <select id="status" name="status">
+                    <option value="">Todos os status</option>
+                    @foreach ($statusDisponiveis as $status)
+                        <option value="{{ $status }}" {{ request('status') === $status ? 'selected' : '' }}>
+                            {{ $status }}
+                        </option>
                     @endforeach
                 </select>
             </div>
@@ -61,52 +80,57 @@
         </div>
         <div class="form-actions">
             <button type="submit">Filtrar histórico</button>
-            <a class="button button-filter-clear" href="{{ route('historico.index') }}">Limpar filtros</a>
+            <a class="btn-secondary" href="{{ route('historico.index') }}">Limpar filtros</a>
         </div>
     </form>
 
-    <section class="history-timeline" aria-label="Eventos de manutenção">
-        @forelse($registros as $item)
-            @php
-                $tipoEvento = str_starts_with($item->historico?->observacao ?? '', 'Troca de peça:')
-                    ? 'Troca de Peça'
-                    : ($item->ordemServico?->tipoManutencao?->nome_manutencao ?? 'Evento de OS');
-            @endphp
-            <article class="card history-event-card">
-                <header class="history-event-header">
-                    <div>
-                        <span class="badge history-event-type">{{ $tipoEvento }}</span>
-                        <h2>{{ $item->maquina?->nome_maquina ?? 'Máquina não identificada' }}</h2>
-                        <p class="text-muted">
-                            TAG {{ $item->maquina?->codigo_tag ?? 'Não informado' }}
-                            @if($item->maquina?->setor)
-                                · {{ $item->maquina->setor->nome_setor }}
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Data / hora</th>
+                    <th>Ordem de Serviço</th>
+                    <th>Máquina</th>
+                    <th>Status anterior</th>
+                    <th>Status atual</th>
+                    <th>Prioridade</th>
+                    <th>Ação</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse ($registros as $item)
+                    <tr>
+                        <td>{{ $item->historico?->data_modificacao?->format('d/m/Y H:i:s') ?? 'Data indisponível' }}</td>
+                        <td>
+                            @if ($item->ordemServico)
+                                <a class="table-link" href="{{ route('ordens.show', $item->id_ordem_servico) }}">
+                                    OS #{{ $item->id_ordem_servico }}
+                                </a>
+                            @else
+                                —
                             @endif
-                        </p>
-                    </div>
-                    <time datetime="{{ $item->historico?->data_modificacao?->toIso8601String() }}">
-                        {{ $item->historico?->data_modificacao?->format('d/m/Y H:i') ?? 'Data indisponível' }}
-                    </time>
-                </header>
-
-                <div class="history-status-flow">
-                    <span class="badge">{{ $item->historico?->status_anterior ?? '—' }}</span>
-                    <span class="history-arrow" aria-hidden="true">→</span>
-                    <span class="badge badge-warning">{{ $item->historico?->status_atual ?? '—' }}</span>
-                    <a class="table-link" href="{{ route('ordens.show', $item->id_ordem_servico) }}">OS #{{ $item->id_ordem_servico }}</a>
-                </div>
-
-                @if($item->historico?->observacao)
-                    <p class="history-event-note">{{ $item->historico->observacao }}</p>
-                @endif
-            </article>
-        @empty
-            <div class="card history-empty">
-                <h2>Nenhum evento encontrado</h2>
-                <p>Altere os filtros ou aguarde novos registros de manutenção.</p>
-            </div>
-        @endforelse
-    </section>
+                        </td>
+                        <td>
+                            {{ $item->maquina?->nome_maquina ?? 'Máquina não identificada' }}
+                            <br><small>{{ $item->maquina?->codigo_tag ?? 'TAG não informada' }}</small>
+                        </td>
+                        <td>{{ $item->historico?->status_anterior ?? '—' }}</td>
+                        <td><span class="badge badge-warning">{{ $item->historico?->status_atual ?? '—' }}</span></td>
+                        <td>{{ $item->ordemServico?->prioridade?->nome_prioridade ?? '—' }}</td>
+                        <td>
+                            <a class="table-link" href="{{ route('historico.show', ['registro' => $item->id_armazena] + request()->query()) }}">
+                                Ver detalhes
+                            </a>
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td class="empty-state" colspan="7">Nenhum registro de histórico encontrado para os filtros informados.</td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
 
     <div class="pagination-wrap">{{ $registros->links() }}</div>
 @endsection

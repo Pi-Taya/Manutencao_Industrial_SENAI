@@ -20,6 +20,7 @@ class Maquina extends Model
         'codigo_tag',
         'nome_maquina',
         'data_aquisicao',
+        'limite_inoperacao_horas',
         'status',
     ];
 
@@ -27,6 +28,7 @@ class Maquina extends Model
     {
         return [
             'data_aquisicao' => 'datetime',
+            'limite_inoperacao_horas' => 'decimal:2',
             'status' => 'boolean',
         ];
     }
@@ -54,5 +56,10 @@ class Maquina extends Model
     public function cronogramasPreventiva(): HasMany
     {
         return $this->hasMany(CronogramaPreventiva::class, 'id_maquina', 'id_maquina');
+    }
+
+    public function agendamentosPreventivos(): HasMany
+    {
+        return $this->hasMany(AgendaPreventiva::class, 'id_maquina', 'id_maquina');
     }
 }

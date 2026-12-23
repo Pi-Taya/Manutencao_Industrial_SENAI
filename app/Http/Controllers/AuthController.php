@@ -44,7 +44,7 @@ class AuthController extends Controller
 
             return redirect()->intended(
                 ($usuario->perfil->tipo_perfil ?? '') === 'Operador'
-                    ? route('chamados.aguardando')
+                    ? route('chamados.index')
                     : route('painel')
             );
         }
@@ -68,7 +68,7 @@ class AuthController extends Controller
     {
         return redirect()->route(
             ($usuario->perfil->tipo_perfil ?? '') === 'Operador'
-                ? 'chamados.aguardando'
+                ? 'chamados.index'
                 : 'painel'
         );
     }

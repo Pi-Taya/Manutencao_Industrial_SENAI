@@ -20,6 +20,7 @@ return new class extends Migration
             $table->foreignId('id_usuario')->constrained('users', 'id_usuario');
             $table->foreignId('id_status_prioridade')->constrained('status_prioridades', 'id_status_prioridade');
             $table->foreignId('id_parecer')->nullable()->constrained('parecer_tecnicos', 'id_parecer');
+            $table->foreignId('id_chamado')->unique()->constrained('chamados', 'id_chamado');
 
             $table->enum('status', [
                 'Aberta', 
@@ -39,7 +40,6 @@ return new class extends Migration
             $table->dateTime('data_inicio_atendimento')->nullable();
             $table->dateTime('data_fechamento')->nullable();
             $table->integer('tempo_parada_minutos')->nullable();
-            $table->unsignedBigInteger('id_chamado')->nullable();
             $table->dateTime('data_programada')->nullable();
             $table->text('observacoes_pcm')->nullable();
 

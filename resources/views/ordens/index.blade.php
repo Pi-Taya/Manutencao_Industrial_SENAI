@@ -6,7 +6,9 @@
     <header class="page-header">
         <h1>Painel de Ordens de Serviço</h1>
         <div class="page-actions">
-            <a class="button" href="{{ route('ordens.create') }}">Nova Ordem de Serviço</a>
+            @if(in_array(auth()->user()->perfil->tipo_perfil ?? '', ['PCM', 'Gestor', 'Administrador']))
+                <a class="button" href="{{ route('ordens.create') }}">Abrir OS a partir de Chamado</a>
+            @endif
         </div>
     </header>
 
@@ -66,7 +68,7 @@
                     <td>{{ $os->maquina->nome_maquina ?? 'Não informado' }}</td>
                     <td>{{ $os->tipoManutencao->nome_manutencao ?? 'Não informado' }}</td>
                     <td><span class="badge {{ ($os->prioridade->nome_prioridade ?? '') === 'Crítica' ? 'badge-critical' : '' }}">{{ $os->prioridade->nome_prioridade ?? 'Padrão' }}</span></td>
-                    <td>{{ $os->solicitante->nome_usuario ?? 'Sistema' }}</td>
+                    <td>{{ $os->solicitante->nome_usuario ?? 'Não informado' }}</td>
                     <td>
                         @if($os->tecnicos->count() > 0)
                             {{ $os->tecnicos->pluck('nome_usuario')->join(', ') }}

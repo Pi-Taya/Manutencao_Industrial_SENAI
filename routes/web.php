@@ -8,9 +8,12 @@ use App\Http\Controllers\ModeloController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\OrdemServicoController;
 use App\Http\Controllers\TipoManutencaoController;
+use App\Http\Controllers\ChamadoController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\PecaController;
 use App\Http\Controllers\HistoricoMaquinaController;
+use App\Http\Controllers\AgendaController;
+use App\Http\Controllers\IndicadorController;
 
 Route::middleware('guest')->group(function () {
     Route::get('/entrar', [AuthController::class, 'exibirLogin'])->name('login');
@@ -32,8 +35,6 @@ Route::middleware(['auth'])->group(function () {
     });
 
     Route::middleware(['perfil:Administrador,Gestor,PCM,Técnico,Operador'])->group(function () {
-        Route::get('/chamados-aguardando', fn () => 'Área do Operador — Módulo de Chamados em desenvolvimento.')
-            ->name('chamados.aguardando');
         Route::view('/perguntas-frequentes', 'faqs.index')->name('ajuda.index');
     });
 
@@ -61,8 +62,25 @@ Route::middleware(['auth'])->group(function () {
         Route::resource('maquinas', MaquinaController::class)->only(['index', 'show']);
     });
 
-    Route::middleware(['perfil:Administrador,Gestor,PCM,Técnico'])->group(function () {
-        Route::resource('ordens', OrdemServicoController::class)->only(['index', 'create', 'store', 'show']);
+    Route::middleware(['perfil:PCM,Gestor,Administrador'])->group(function () {
+        Route::get('ordens/abrir', [OrdemServicoController::class, 'create'])->name('ordens.create');
+        Route::post('ordens', [OrdemServicoController::class, 'store'])->name('ordens.store');
+        Route::get('agenda/novo', [AgendaController::class, 'create'])->name('agenda.create');
+        Route::post('agenda', [AgendaController::class, 'store'])->name('agenda.store');
+    });
+
+    Route::middleware(['perfil:PCM,Gestor,Administrador,Técnico'])->group(function () {
+        Route::get('agenda', [AgendaController::class, 'index'])->name('agenda.index');
+        Route::patch('agenda/{agendamento}/status', [AgendaController::class, 'atualizarStatus'])->name('agenda.status');
+    });
+
+    Route::middleware(['perfil:PCM,Gestor,Administrador'])->group(function () {
+        Route::get('indicadores', [IndicadorController::class, 'index'])->name('indicadores.index');
+    });
+
+    Route::middleware(['perfil:Técnico,Gestor,Administrador,PCM'])->group(function () {
+        Route::get('ordens', [OrdemServicoController::class, 'index'])->name('ordens.index');
+        Route::get('ordens/{id}', [OrdemServicoController::class, 'show'])->name('ordens.show');
     });
 
     Route::middleware(['perfil:Técnico,Gestor,Administrador'])->group(function () {
@@ -84,5 +102,16 @@ Route::middleware(['auth'])->group(function () {
 
     Route::middleware(['perfil:Administrador,Gestor,PCM,Técnico'])->group(function () {
         Route::get('historico', [HistoricoMaquinaController::class, 'index'])->name('historico.index');
+        Route::get('historico/{registro}', [HistoricoMaquinaController::class, 'show'])->name('historico.show');
     });
+
+    Route::middleware(['perfil:Administrador,Gestor,PCM,Técnico,Operador'])->group(function () {
+        Route::get('chamados', [ChamadoController::class, 'index'])->name('chamados.index');
+        Route::get('chamados/concluidos', [ChamadoController::class, 'concluidos'])->name('chamados.concluidos');
+        Route::get('chamados/novo', [ChamadoController::class, 'create'])->name('chamados.create');
+        Route::post('chamados', [ChamadoController::class, 'store'])->name('chamados.store');
+        Route::get('chamados/{chamado}', [ChamadoController::class, 'show'])->name('chamados.show');
+        Route::post('chamados/{chamado}/converter', [ChamadoController::class, 'converter'])->name('chamados.converter');
+    });
+
 });
