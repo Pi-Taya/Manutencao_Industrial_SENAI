@@ -38,7 +38,7 @@
             <div class="form-field">
                 <label for="especialidade">Especialidade</label>
                 <select id="especialidade" name="especialidade">
-                    @foreach(['Geral', 'Mecânica', 'Elétrica', 'Hidráulica', 'Pneumática', 'Automação'] as $especialidade)
+                    @foreach(['Geral', 'Mecânica', 'Elétrica', 'Hidráulica'] as $especialidade)
                         <option value="{{ $especialidade }}" {{ old('especialidade', $usuario->especialidade) == $especialidade ? 'selected' : '' }}>{{ $especialidade }}</option>
                     @endforeach
                 </select>

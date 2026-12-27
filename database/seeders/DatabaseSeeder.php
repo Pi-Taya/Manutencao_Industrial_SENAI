@@ -104,13 +104,19 @@ class DatabaseSeeder extends Seeder
         // 9. Busca de Referências
         $setorManutencao = Setor::where('nome_setor', 'Manutenção')->firstOrFail();
         $turnoPadrao = Turno::where('nome_turno', '1º Turno')->firstOrFail();
-        $perfilAdministrador = Perfil::where('tipo_perfil', 'Administrador')->firstOrFail();
+        $perfis = Perfil::whereIn('tipo_perfil', [
+            'Administrador',
+            'Gestor',
+            'PCM',
+            'Técnico',
+            'Operador',
+        ])->get()->keyBy('tipo_perfil');
 
-        // 10. Administrador Padrão do Sistema (Único Admin Inicial)
+        // 10. Usuários de teste para cada perfil
         User::updateOrCreate(
             ['email' => 'admin@manutencao.test'],
             [
-                'id_perfil'     => $perfilAdministrador->id_perfil,
+                'id_perfil'     => $perfis['Administrador']->id_perfil,
                 'id_turno'      => $turnoPadrao->id_turno,
                 'id_setor'      => $setorManutencao->id_setor,
                 'nome_usuario'  => 'Administrador do Sistema',
@@ -119,5 +125,51 @@ class DatabaseSeeder extends Seeder
                 'status'        => true,
             ]
         );
+
+        $usuariosTeste = [
+            [
+                'email' => 'gestor@manutencao.test',
+                'nome_usuario' => 'Gestor de Teste',
+                'perfil' => 'Gestor',
+                'especialidade' => 'Geral',
+            ],
+            [
+                'email' => 'pcm@manutencao.test',
+                'nome_usuario' => 'PCM de Teste',
+                'perfil' => 'PCM',
+                'especialidade' => 'Geral',
+            ],
+            [
+                'email' => 'tecnico@manutencao.test',
+                'nome_usuario' => 'Técnico de Teste',
+                'perfil' => 'Técnico',
+                'especialidade' => 'Mecânica',
+            ],
+            [
+                'email' => 'operador@manutencao.test',
+                'nome_usuario' => 'Operador de Teste',
+                'perfil' => 'Operador',
+                'especialidade' => 'Geral',
+            ],
+        ];
+
+        foreach ($usuariosTeste as $dadosUsuario) {
+            $usuario = User::firstOrCreate(
+                ['email' => $dadosUsuario['email']],
+                [
+                    'id_perfil' => $perfis[$dadosUsuario['perfil']]->id_perfil,
+                    'id_turno' => $turnoPadrao->id_turno,
+                    'id_setor' => $setorManutencao->id_setor,
+                    'nome_usuario' => $dadosUsuario['nome_usuario'],
+                    'senha' => Hash::make('password'),
+                    'especialidade' => $dadosUsuario['especialidade'],
+                    'status' => true,
+                ]
+            );
+
+            if (!$usuario->status) {
+                $usuario->update(['status' => true]);
+            }
+        }
     }
 }
