@@ -109,6 +109,11 @@ button:hover, .button:hover, .btn-primary:hover, .btn-gold:hover {
     text-decoration: none;
 }
 
+button:disabled, input[type="submit"]:disabled {
+    cursor: wait;
+    opacity: .7;
+}
+
 .button-filter-clear {
     border-color: var(--accent-yellow);
     color: var(--dark-navy);
@@ -326,6 +331,15 @@ form {
     flex-direction: column;
     gap: .35rem;
     margin-bottom: 18px;
+}
+
+.field-help {
+    color: var(--text-muted);
+    font-size: .88rem;
+}
+
+.required-fields-legend {
+    margin: .5rem 0 0;
 }
 
 .form-field:last-child, .form-group:last-child {
@@ -570,6 +584,19 @@ td a, td button {
 
 .details-card {
     margin: 1rem 0;
+}
+
+.ordem-chamado-summary {
+    padding: 1rem 1.25rem;
+    border-left: 4px solid var(--accent-yellow);
+}
+
+.ordem-chamado-summary h2 {
+    margin-bottom: .65rem;
+}
+
+.ordem-chamado-summary p {
+    margin-bottom: .45rem;
 }
 
 .details-card h2, .details-card h3 {

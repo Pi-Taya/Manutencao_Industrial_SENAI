@@ -47,6 +47,7 @@
                     </option>
                 @endforeach
             </select>
+            <small class="field-help">Ex.: PRENSA-07 — selecione a TAG e o nome da máquina.</small>
         </div>
 
         <div class="form-grid">
@@ -75,6 +76,7 @@
             @endif
         </div>
 
+        <p class="field-help required-fields-legend">* Campos obrigatórios</p>
         <div class="form-actions">
             <button type="submit" {{ $tecnicosDisponiveis->isEmpty() || $maquinas->isEmpty() ? 'disabled' : '' }}>
                 Salvar agendamento

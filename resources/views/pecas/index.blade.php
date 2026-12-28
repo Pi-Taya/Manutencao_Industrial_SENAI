@@ -27,7 +27,7 @@
         <div class="form-grid">
             <div class="form-field">
                 <label for="search">Buscar peça</label>
-                <input type="search" id="search" name="search" value="{{ request('search') }}" placeholder="Código SKU ou nome">
+                <input type="search" id="search" name="search" value="{{ request('search') }}" placeholder="Ex.: ROL-6204 ou rolamento">
             </div>
             <div class="form-field">
                 <label for="estoque">Situação do estoque</label>
@@ -100,7 +100,13 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td class="empty-state" colspan="8">Nenhuma peça encontrada para os filtros informados.</td></tr>
+                    <tr>
+                        <td class="empty-state" colspan="8">
+                            Nenhuma peça encontrada para os filtros informados.
+                            <a class="table-link" href="{{ route('pecas.index') }}">Limpar filtros</a>
+                            <a class="table-link" href="{{ route('pecas.create') }}">Cadastrar peça</a>
+                        </td>
+                    </tr>
                 @endforelse
             </tbody>
         </table>

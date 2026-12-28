@@ -56,7 +56,12 @@
                         </tr>
                     @empty
                         <tr>
-                            <td class="empty-state" colspan="6">Não há chamados abertos para exibir.</td>
+                            <td class="empty-state" colspan="6">
+                                Não há chamados abertos para exibir.
+                                @if ($permissoes['pode_abrir'])
+                                    <a class="table-link" href="{{ route('chamados.create') }}">Abrir chamado</a>
+                                @endif
+                            </td>
                         </tr>
                     @endforelse
                 </tbody>

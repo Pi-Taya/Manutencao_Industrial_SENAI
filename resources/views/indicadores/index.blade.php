@@ -66,7 +66,7 @@
             <strong class="indicator-value">
                 {{ $indicadores['mtbf']['horas'] !== null ? number_format($indicadores['mtbf']['horas'], 2, ',', '.') . ' h' : 'Sem intervalo' }}
             </strong>
-            <p>Média entre falhas corretivas por máquina</p>
+            <p>Intervalo médio entre falhas — quanto maior, melhor</p>
             <small>{{ $indicadores['mtbf']['falhas_corretivas'] }} falha(s), {{ $indicadores['mtbf']['intervalos'] }} intervalo(s) calculado(s)</small>
         </article>
 
@@ -75,14 +75,14 @@
             <strong class="indicator-value">
                 {{ $indicadores['mttr']['horas'] !== null ? number_format($indicadores['mttr']['horas'], 2, ',', '.') . ' h' : 'Sem dados' }}
             </strong>
-            <p>Tempo médio entre início do atendimento e conclusão</p>
+            <p>Tempo médio de reparo — quanto menor, melhor</p>
             <small>{{ $indicadores['mttr']['atendimentos_concluidos'] }} OS concluída(s) com horários registrados</small>
         </article>
 
         <article class="card indicator-card">
             <p class="indicator-label">Horas paradas — últimos 30 dias</p>
             <strong class="indicator-value">{{ number_format($indicadores['paradas']['horas_ultimos_30_dias'], 2, ',', '.') }} h</strong>
-            <p>Horas de inoperação em OS corretivas com parada de produção</p>
+            <p>Horas paradas (30 dias) — limite padrão: 40h/mês; quanto menor, melhor</p>
             <small>
                 {{ $indicadores['paradas']['quantidade'] }} parada(s) e
                 {{ intdiv($indicadores['paradas']['minutos'], 60) }} h
@@ -121,6 +121,13 @@
             </small>
         </article>
     </section>
+
+    @if ($indicadores['ordens']['total'] === 0)
+        <p class="empty-state">
+            Não há dados para os filtros selecionados.
+            <a class="table-link" href="{{ route('indicadores.index') }}">Limpar filtros</a>
+        </p>
+    @endif
 
     <div class="indicator-breakdowns">
         <section class="card">

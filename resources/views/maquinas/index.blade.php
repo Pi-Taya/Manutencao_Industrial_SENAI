@@ -21,7 +21,7 @@
         <div class="form-grid">
             <div class="form-field">
                 <label for="search">Busca por TAG ou máquina</label>
-                <input type="search" id="search" name="search" value="{{ request('search') }}" placeholder="Digite o código ou nome">
+                <input type="search" id="search" name="search" value="{{ request('search') }}" placeholder="Ex.: PRENSA-07 ou prensa hidráulica">
             </div>
             <div class="form-field">
                 <label for="status">Status no sistema</label>
@@ -84,7 +84,13 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="9">Nenhuma máquina cadastrada até o momento.</td>
+                    <td class="empty-state" colspan="9">
+                        Nenhuma máquina encontrada.
+                        <a class="table-link" href="{{ route('maquinas.index') }}">Limpar filtros</a>
+                        @if(in_array(auth()->user()->perfil->tipo_perfil ?? '', ['Gestor', 'Administrador']))
+                            <a class="table-link" href="{{ route('maquinas.create') }}">Cadastrar máquina</a>
+                        @endif
+                    </td>
                 </tr>
             @endforelse
         </tbody>

@@ -35,6 +35,7 @@
                     </option>
                 @endforeach
             </select>
+            <small class="field-help">Ex.: PRENSA-07 — confira a TAG na identificação do equipamento.</small>
         </div>
 
         <fieldset class="form-field">
@@ -57,6 +58,7 @@
                 <input type="radio" name="risco_seguranca" value="0" {{ old('risco_seguranca') === '0' ? 'checked' : '' }} required>
                 <span>Não</span>
             </label>
+            <small class="field-help">Marcar “Sim” define automaticamente a prioridade como Crítica.</small>
         </fieldset>
 
         <fieldset class="form-field">
@@ -69,6 +71,7 @@
                 <input type="radio" name="risco_meio_ambiente" value="0" {{ old('risco_meio_ambiente') === '0' ? 'checked' : '' }} required>
                 <span>Não</span>
             </label>
+            <small class="field-help">Marcar “Sim” define automaticamente a prioridade como Crítica.</small>
         </fieldset>
 
         <div class="form-field">
@@ -85,9 +88,10 @@
 
         <div class="form-field">
             <label for="descricao">Descrição detalhada do problema *</label>
-            <textarea id="descricao" name="descricao" rows="5" required>{{ old('descricao') }}</textarea>
+            <textarea id="descricao" name="descricao" rows="5" required placeholder="Ex.: Vazamento de óleo no pistão durante o ciclo de prensagem.">{{ old('descricao') }}</textarea>
         </div>
 
+        <p class="field-help required-fields-legend">* Campos obrigatórios</p>
         <div class="form-actions">
             <button type="submit">Enviar chamado</button>
             <a class="btn-secondary" href="{{ route('chamados.index') }}">Cancelar</a>

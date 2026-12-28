@@ -60,6 +60,7 @@
                 </select>
             </div>
         </div>
+        <p class="field-help required-fields-legend">* Campos obrigatórios</p>
         <div class="form-actions">
             <button type="submit">Atualizar usuário</button>
             <a class="btn-secondary" href="{{ route('usuarios.index') }}">Cancelar</a>

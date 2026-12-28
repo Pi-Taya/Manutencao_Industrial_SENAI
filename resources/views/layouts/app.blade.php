@@ -240,6 +240,27 @@
                     }
                 });
             }
+
+            document.addEventListener('submit', (evento) => {
+                const formulario = evento.target;
+                if (!(formulario instanceof HTMLFormElement)
+                    || evento.defaultPrevented
+                    || formulario.method.toUpperCase() === 'GET') {
+                    return;
+                }
+
+                const botao = evento.submitter || formulario.querySelector('button[type="submit"], input[type="submit"]');
+                if (!botao || botao.disabled) {
+                    return;
+                }
+
+                botao.disabled = true;
+                if (botao instanceof HTMLInputElement) {
+                    botao.value = 'Salvando...';
+                } else {
+                    botao.textContent = 'Salvando...';
+                }
+            });
         })();
     </script>
 </body>

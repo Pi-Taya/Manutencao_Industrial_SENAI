@@ -89,7 +89,13 @@
                 </tr>
             @empty
                 <tr>
-                    <td class="empty-state" colspan="9">Nenhuma Ordem de Serviço registrada no momento.</td>
+                    <td class="empty-state" colspan="9">
+                        Nenhuma Ordem de Serviço encontrada.
+                        <a class="table-link" href="{{ route('ordens.index') }}">Limpar filtros</a>
+                        @if(in_array(auth()->user()->perfil->tipo_perfil ?? '', ['PCM', 'Gestor', 'Administrador']))
+                            <a class="table-link" href="{{ route('ordens.create') }}">Abrir OS a partir de Chamado</a>
+                        @endif
+                    </td>
                 </tr>
             @endforelse
         </tbody>

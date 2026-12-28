@@ -19,6 +19,7 @@
             <label for="descricao">Descrição</label>
             <textarea name="descricao" id="descricao" rows="3" maxlength="255">{{ old('descricao', $tipo->descricao) }}</textarea>
         </div>
+        <p class="field-help required-fields-legend">* Campos obrigatórios</p>
         <div class="form-actions">
             <button type="submit">Atualizar tipo de manutenção</button>
             <a class="btn-secondary" href="{{ route('tipos-manutencao.index') }}">Cancelar</a>

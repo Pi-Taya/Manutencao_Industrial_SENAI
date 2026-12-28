@@ -125,7 +125,10 @@
                     </tr>
                 @empty
                     <tr>
-                        <td class="empty-state" colspan="7">Nenhum registro de histórico encontrado para os filtros informados.</td>
+                        <td class="empty-state" colspan="7">
+                            Nenhum registro de histórico encontrado para os filtros informados.
+                            <a class="table-link" href="{{ route('historico.index') }}">Limpar filtros</a>
+                        </td>
                     </tr>
                 @endforelse
             </tbody>
