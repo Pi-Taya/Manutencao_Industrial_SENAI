@@ -3,7 +3,10 @@
 @section('title', 'Cadastrar fabricante - PITAYA Control')
 
 @section('content')
-    <header class="page-header"><h1>Cadastrar novo fabricante</h1></header>
+    <header class="page-header">
+        <h1>Cadastrar novo fabricante</h1>
+        <a class="btn-secondary" href="{{ route('fabricantes.index') }}">Voltar</a>
+    </header>
     @if($errors->any())
         <div class="alert alert-danger"><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
     @endif

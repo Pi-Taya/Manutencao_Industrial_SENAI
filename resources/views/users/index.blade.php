@@ -22,6 +22,7 @@
     @endif
 
     <form method="GET" action="{{ route('usuarios.index') }}" class="card filter-card">
+        <h2 class="filter-heading">FILTROS DE USUÁRIOS</h2>
         <div class="form-grid">
             <div class="form-field">
                 <label for="search">Busca</label>

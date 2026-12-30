@@ -24,6 +24,7 @@
     @if($errors->any())<div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>@endif
 
     <form method="GET" action="{{ route('pecas.index') }}" class="card stock-filter-card">
+        <h2 class="filter-heading">FILTROS DE ESTOQUE</h2>
         <div class="form-grid">
             <div class="form-field">
                 <label for="search">Buscar peça</label>

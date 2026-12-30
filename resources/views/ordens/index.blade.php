@@ -20,6 +20,7 @@
     @endif
 
     <form action="{{ route('ordens.index') }}" method="GET" class="card filter-card">
+        <h2 class="filter-heading">FILTROS DE ORDENS DE SERVIÇO</h2>
         <div class="form-grid">
             <div class="form-field">
                 <label for="status">Status</label>

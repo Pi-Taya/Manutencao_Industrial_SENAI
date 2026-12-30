@@ -115,9 +115,16 @@ button:disabled, input[type="submit"]:disabled {
 }
 
 .button-filter-clear {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 10px 18px;
     border-color: var(--accent-yellow);
     color: var(--dark-navy);
     background: #fff;
+    font-weight: 700;
+    text-transform: uppercase;
     transition: background-color .15s ease, border-color .15s ease, color .15s ease;
 }
 
@@ -144,6 +151,27 @@ button:disabled, input[type="submit"]:disabled {
     transition: background-color .15s ease, border-color .15s ease;
 }
 
+.content-area a.btn-secondary,
+.content-area a.button-secondary,
+.content-area button.btn-secondary,
+.content-area a.button-filter-clear {
+    border: 1px solid var(--accent-yellow);
+    border-radius: 999px;
+    color: var(--dark-navy);
+    background: #fff;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.content-area a.btn-secondary:hover,
+.content-area a.button-secondary:hover,
+.content-area button.btn-secondary:hover,
+.content-area a.button-filter-clear:hover {
+    border-color: var(--accent-yellow);
+    color: var(--dark-navy);
+    background: var(--accent-yellow);
+}
+
 .btn-secondary:hover, .btn-dark:hover, .button-secondary:hover {
     border-color: transparent;
     color: #fff;
@@ -159,21 +187,21 @@ button:disabled, input[type="submit"]:disabled {
     min-height: 34px;
     margin-top: 8px;
     padding: 6px 14px;
-    border: 1.5px solid var(--dark-navy);
-    border-radius: 8px;
+    border: 1px solid var(--accent-yellow);
+    border-radius: 999px;
     color: var(--dark-navy);
-    background: var(--card-stone);
+    background: #fff;
     font-size: .85rem;
     font-weight: 600;
     line-height: 1.25;
-    text-transform: none;
+    text-transform: uppercase;
     text-decoration: none;
     cursor: pointer;
     transition: color .15s ease, background-color .15s ease, border-color .15s ease;
 }
 
 .btn-outline:hover, .btn-inline-action:hover {
-    border-color: var(--accent-yellow-hover);
+    border-color: var(--accent-yellow);
     color: var(--dark-navy);
     background: var(--accent-yellow);
     text-decoration: none;
@@ -211,13 +239,14 @@ button:disabled, input[type="submit"]:disabled {
     min-height: 32px;
     margin: 2px;
     padding: .3rem .7rem;
-    border: 1px solid #d8dce0;
+    border: 1px solid var(--accent-yellow);
     border-radius: 999px;
     color: var(--dark-navy);
-    background: #fff;
+    background: var(--accent-yellow);
     font-size: .83rem;
     font-weight: 700;
     white-space: nowrap;
+    text-transform: uppercase;
     text-decoration: none;
     transition: color .15s ease, background-color .15s ease, border-color .15s ease;
 }
@@ -225,14 +254,14 @@ button:disabled, input[type="submit"]:disabled {
 .link-action:hover, .table-link:hover {
     border-color: var(--accent-yellow);
     color: var(--dark-navy);
-    background: var(--accent-yellow);
+    background: var(--accent-yellow-hover);
     text-decoration: none;
 }
 
-.content-area a.btn-secondary,
 .content-area a.btn-dark,
-.content-area a.button-secondary {
+.content-area button.btn-dark {
     color: #fff;
+    background: var(--dark-navy);
 }
 
 .content-area a.btn-outline,
@@ -272,6 +301,26 @@ form {
     justify-content: space-between;
     gap: 1rem;
     margin-bottom: 1.25rem;
+    padding: 1.1rem 1.4rem;
+    border-radius: 14px;
+    background: var(--accent-yellow);
+    color: var(--dark-navy);
+    box-shadow: 0 3px 12px rgb(39 41 45 / 12%);
+}
+
+.page-header h1 {
+    color: var(--dark-navy);
+}
+
+.page-header .page-eyebrow,
+.page-header .stock-eyebrow,
+.page-header .history-eyebrow,
+.page-header .faq-eyebrow {
+    color: rgb(39 41 45 / 72%);
+}
+
+.page-header .page-description {
+    color: rgb(39 41 45 / 78%);
 }
 
 .page-header--section {
@@ -324,6 +373,28 @@ form {
 .form-grid > .form-field,
 .form-grid > .form-group {
     margin-bottom: 0;
+}
+
+.filter-heading {
+    margin: 0 0 1rem;
+    color: var(--dark-navy);
+    font-size: 1rem;
+    letter-spacing: .04em;
+}
+
+.filter-card .form-grid,
+.history-filter-card .form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.filter-card .indicator-filters,
+.stock-filter-card .form-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.history-filter-card .form-field:first-child {
+    grid-column: 1 / -1;
 }
 
 .form-field, .form-group {
@@ -510,18 +581,19 @@ td a, td button {
     justify-content: center;
     min-height: 32px;
     padding: .3rem .7rem;
-    border: 1px solid #d8dce0;
+    border: 1px solid var(--accent-yellow);
     border-radius: 999px;
     color: var(--dark-navy);
-    background: #fff;
+    background: var(--accent-yellow);
     font-size: .83rem;
     font-weight: 700;
     white-space: nowrap;
+    text-transform: uppercase;
 }
 
 .data-table td a:not(.button-link):hover {
     border-color: var(--accent-yellow);
-    background: var(--accent-yellow);
+    background: var(--accent-yellow-hover);
 }
 
 .badge {
@@ -810,10 +882,50 @@ legend {
     font-weight: 700;
 }
 
+@media (min-width: 641px) and (max-width: 900px) {
+    .filter-card .form-grid,
+    .history-filter-card .form-grid,
+    .stock-filter-card .form-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .filter-card .indicator-filters,
+    .stock-filter-card .form-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.dashboard-intro {
+    margin-bottom: 1.25rem;
+    padding: 1.1rem 1.4rem;
+    border-radius: 14px;
+    background: var(--accent-yellow);
+    color: var(--dark-navy);
+    box-shadow: 0 3px 12px rgb(39 41 45 / 12%);
+}
+
+.dashboard-intro h1 {
+    color: var(--dark-navy);
+}
+
+.dashboard-intro .text-muted {
+    color: rgb(39 41 45 / 78%);
+}
+
 @media (max-width: 640px) {
     .page-header {
         align-items: flex-start;
         flex-direction: column;
+    }
+
+    .filter-card .form-grid,
+    .history-filter-card .form-grid,
+    .stock-filter-card .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .history-filter-card .form-field:first-child {
+        grid-column: auto;
     }
 
     .page-header .page-actions {

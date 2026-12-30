@@ -18,6 +18,7 @@
     @if(session('error'))<div class="alert alert-danger">{{ session('error') }}</div>@endif
 
     <form method="GET" action="{{ route('maquinas.index') }}" class="card filter-card">
+        <h2 class="filter-heading">PARÂMETROS DA CONSULTA</h2>
         <div class="form-grid">
             <div class="form-field">
                 <label for="search">Busca por TAG ou máquina</label>

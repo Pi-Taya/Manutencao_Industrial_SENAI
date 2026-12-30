@@ -3,7 +3,10 @@
 @section('title', 'Cadastrar usuário - PITAYA Control')
 
 @section('content')
-    <header class="page-header"><h1>Cadastrar Usuário</h1></header>
+    <header class="page-header">
+        <h1>Cadastrar Usuário</h1>
+        <a class="btn-secondary" href="{{ route('usuarios.index') }}">Voltar</a>
+    </header>
 
     @if($errors->any())
         <div class="alert alert-danger">

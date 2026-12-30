@@ -20,6 +20,7 @@
     @endif
 
     <form method="GET" action="{{ route('historico.index') }}" class="card history-filter-card">
+        <h2 class="filter-heading">FILTROS DO HISTÓRICO</h2>
         <div class="form-grid">
             <div class="form-field">
                 <label for="busca">Buscar máquina</label>

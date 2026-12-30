@@ -3,7 +3,10 @@
 @section('title', 'Novo tipo de manutenção - PITAYA Control')
 
 @section('content')
-    <header class="page-header"><h1>Cadastrar tipo de manutenção</h1></header>
+    <header class="page-header">
+        <h1>Cadastrar tipo de manutenção</h1>
+        <a class="btn-secondary" href="{{ route('tipos-manutencao.index') }}">Voltar</a>
+    </header>
     @if($errors->any())
         <div class="alert alert-danger"><ul>@foreach($errors->all() as $erro)<li>{{ $erro }}</li>@endforeach</ul></div>
     @endif

@@ -11,6 +11,7 @@
     </header>
 
     <form action="{{ route('indicadores.index') }}" method="GET" class="card filter-card">
+        <h2 class="filter-heading">FILTROS DE INDICADORES</h2>
         <div class="form-grid indicator-filters">
             <div class="form-field">
                 <label for="inicio">Período inicial</label>
