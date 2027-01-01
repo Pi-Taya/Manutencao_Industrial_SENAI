@@ -3,7 +3,10 @@
 @section('title', 'Editar usuário - PITAYA Control')
 
 @section('content')
-    <header class="page-header"><h1>Editar Usuário</h1></header>
+    <header class="page-header">
+        <h1>Editar Usuário</h1>
+        <a class="btn-secondary" href="{{ route('usuarios.index') }}">Voltar</a>
+    </header>
 
     @if($errors->any())
         <div class="alert alert-danger">
@@ -38,7 +41,7 @@
             <div class="form-field">
                 <label for="especialidade">Especialidade</label>
                 <select id="especialidade" name="especialidade">
-                    @foreach(['Geral', 'Mecânica', 'Elétrica', 'Hidráulica', 'Pneumática', 'Automação'] as $especialidade)
+                    @foreach(['Geral', 'Mecânica', 'Elétrica', 'Hidráulica'] as $especialidade)
                         <option value="{{ $especialidade }}" {{ old('especialidade', $usuario->especialidade) == $especialidade ? 'selected' : '' }}>{{ $especialidade }}</option>
                     @endforeach
                 </select>
@@ -60,6 +63,7 @@
                 </select>
             </div>
         </div>
+        <p class="field-help required-fields-legend">* Campos obrigatórios</p>
         <div class="form-actions">
             <button type="submit">Atualizar usuário</button>
             <a class="btn-secondary" href="{{ route('usuarios.index') }}">Cancelar</a>

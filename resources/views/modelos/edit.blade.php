@@ -3,7 +3,10 @@
 @section('title', 'Editar modelo - PITAYA Control')
 
 @section('content')
-    <header class="page-header"><h1>Editar modelo</h1></header>
+    <header class="page-header">
+        <h1>Editar modelo</h1>
+        <a class="btn-secondary" href="{{ route('modelos.index') }}">Voltar</a>
+    </header>
     @if($errors->any())
         <div class="alert alert-danger"><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
     @endif
@@ -28,6 +31,7 @@
             <label for="especificacoes_tecnicas">Especificações técnicas</label>
             <textarea id="especificacoes_tecnicas" name="especificacoes_tecnicas" rows="4">{{ old('especificacoes_tecnicas', $modelo->especificacoes_tecnicas) }}</textarea>
         </div>
+        <p class="field-help required-fields-legend">* Campos obrigatórios</p>
         <div class="form-actions">
             <button type="submit">Atualizar modelo</button>
             <a class="btn-secondary" href="{{ route('modelos.index') }}">Cancelar</a>

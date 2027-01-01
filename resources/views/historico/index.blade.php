@@ -20,6 +20,7 @@
     @endif
 
     <form method="GET" action="{{ route('historico.index') }}" class="card history-filter-card">
+        <h2 class="filter-heading">FILTROS DO HISTÓRICO</h2>
         <div class="form-grid">
             <div class="form-field">
                 <label for="busca">Buscar máquina</label>
@@ -125,7 +126,10 @@
                     </tr>
                 @empty
                     <tr>
-                        <td class="empty-state" colspan="7">Nenhum registro de histórico encontrado para os filtros informados.</td>
+                        <td class="empty-state" colspan="7">
+                            Nenhum registro de histórico encontrado para os filtros informados.
+                            <a class="table-link" href="{{ route('historico.index') }}">Limpar filtros</a>
+                        </td>
                     </tr>
                 @endforelse
             </tbody>

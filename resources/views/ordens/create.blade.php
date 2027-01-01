@@ -26,6 +26,7 @@
         <section class="card">
             <h2>Nenhum chamado disponível</h2>
             <p>Não há chamados abertos aguardando conversão em Ordem de Serviço.</p>
+            <a class="table-link" href="{{ route('chamados.index') }}">Consultar chamados</a>
         </section>
     @else
         <section class="card">
@@ -73,24 +74,23 @@
     @endif
 
     @if ($chamadoSelecionado && $dadosChamadoOs)
-        <section class="card details-card">
-            <h2>Dados do chamado #{{ $dadosChamadoOs['id_chamado'] }}</h2>
-            <dl class="details-list">
-                <dt>Máquina</dt>
-                <dd>{{ $chamadoSelecionado->maquina?->codigo_tag }} — {{ $chamadoSelecionado->maquina?->nome_maquina }}</dd>
-                <dt>Setor</dt>
-                <dd>{{ $chamadoSelecionado->maquina?->setor?->nome_setor ?? 'Não informado' }}</dd>
-                <dt>Solicitante</dt>
-                <dd>{{ $chamadoSelecionado->solicitante?->nome_usuario ?? 'Não informado' }}</dd>
-                <dt>Prioridade</dt>
-                <dd>{{ $dadosChamadoOs['prioridade'] }}</dd>
-                <dt>Sintoma e descrição</dt>
-                <dd>{{ \App\Services\ChamadoService::SINTOMAS[$dadosChamadoOs['sintoma']] ?? $dadosChamadoOs['sintoma'] }} — {{ $dadosChamadoOs['descricao_falha'] }}</dd>
-                <dt>Risco à segurança</dt>
-                <dd>{{ $dadosChamadoOs['risco_seguranca'] ? 'Sim' : 'Não' }}</dd>
-                <dt>Risco ao meio ambiente</dt>
-                <dd>{{ $dadosChamadoOs['risco_meio_ambiente'] ? 'Sim' : 'Não' }}</dd>
-            </dl>
+        <section class="card details-card ordem-chamado-summary">
+            <h2>Chamado #{{ $dadosChamadoOs['id_chamado'] }} selecionado</h2>
+            <p>
+                <strong>{{ $chamadoSelecionado->maquina?->codigo_tag }}</strong> —
+                {{ $chamadoSelecionado->maquina?->nome_maquina }}
+                · Setor: {{ $chamadoSelecionado->maquina?->setor?->nome_setor ?? 'Não informado' }}
+                · Solicitante: {{ $chamadoSelecionado->solicitante?->nome_usuario ?? 'Não informado' }}
+            </p>
+            <p>
+                Prioridade: <strong>{{ $dadosChamadoOs['prioridade'] }}</strong>
+                · {{ \App\Services\ChamadoService::SINTOMAS[$dadosChamadoOs['sintoma']] ?? $dadosChamadoOs['sintoma'] }}
+                — {{ $dadosChamadoOs['descricao_falha'] }}
+            </p>
+            <small class="field-help">
+                Risco à segurança: {{ $dadosChamadoOs['risco_seguranca'] ? 'Sim' : 'Não' }}
+                · Risco ao meio ambiente: {{ $dadosChamadoOs['risco_meio_ambiente'] ? 'Sim' : 'Não' }}
+            </small>
         </section>
 
         <form action="{{ route('ordens.store') }}" method="POST" class="card form-card">
@@ -122,9 +122,10 @@
 
             <div class="form-field">
                 <label for="observacoes_pcm">Observações do PCM (opcional)</label>
-                <textarea id="observacoes_pcm" name="observacoes_pcm" rows="3" maxlength="5000">{{ old('observacoes_pcm') }}</textarea>
+                <textarea id="observacoes_pcm" name="observacoes_pcm" rows="3" maxlength="5000" placeholder="Ex.: Solicitar inspeção do conjunto hidráulico.">{{ old('observacoes_pcm') }}</textarea>
             </div>
 
+            <p class="field-help required-fields-legend">* Campos obrigatórios</p>
             <div class="form-actions">
                 <button type="submit">Criar Ordem de Serviço</button>
                 <a class="btn-secondary" href="{{ route('ordens.index') }}">Cancelar</a>

@@ -3,7 +3,10 @@
 @section('title', 'Editar tipo de manutenção - PITAYA Control')
 
 @section('content')
-    <header class="page-header"><h1>Editar tipo de manutenção</h1></header>
+    <header class="page-header">
+        <h1>Editar tipo de manutenção</h1>
+        <a class="btn-secondary" href="{{ route('tipos-manutencao.index') }}">Voltar</a>
+    </header>
     @if($errors->any())
         <div class="alert alert-danger"><ul>@foreach($errors->all() as $erro)<li>{{ $erro }}</li>@endforeach</ul></div>
     @endif
@@ -19,6 +22,7 @@
             <label for="descricao">Descrição</label>
             <textarea name="descricao" id="descricao" rows="3" maxlength="255">{{ old('descricao', $tipo->descricao) }}</textarea>
         </div>
+        <p class="field-help required-fields-legend">* Campos obrigatórios</p>
         <div class="form-actions">
             <button type="submit">Atualizar tipo de manutenção</button>
             <a class="btn-secondary" href="{{ route('tipos-manutencao.index') }}">Cancelar</a>

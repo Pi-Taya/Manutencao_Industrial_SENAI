@@ -32,7 +32,7 @@
             </details>
             <details class="faq-item">
                 <summary>Por que não consigo acessar uma opção do menu?</summary>
-                <p>O acesso depende do perfil da conta. Administrador e Gestor administram cadastros; PCM planeja e consulta estoque; Técnico executa OS e consulta o histórico; Operador pode acessar esta central, mas ainda não possui o módulo de chamados integrado. A rota também é protegida no servidor, não apenas escondida no menu.</p>
+                <p>O acesso depende do perfil da conta. Administrador e Gestor administram cadastros; PCM planeja e consulta estoque; Técnico executa OS e consulta o histórico. Todos os perfis podem abrir chamados, e o Operador acompanha somente os próprios na opção “Chamados”. A rota também é protegida no servidor, não apenas escondida no menu.</p>
             </details>
         </section>
 
@@ -52,7 +52,7 @@
             <h2>Abertura de Chamados e Ordens de Serviço</h2>
             <details class="faq-item">
                 <summary>Como abro um chamado como Operador?</summary>
-                <p>O fluxo completo de chamados ainda não está integrado. A tela provisória informa que o módulo está em desenvolvimento. Ordens de Serviço podem ser abertas pelos perfis autorizados na tela de OS.</p>
+                <p>Todos os perfis podem abrir chamados pela opção “Chamados”. Como Operador, você acompanha nessa mesma área somente os chamados registrados por você. PCM, Gestor e Administrador podem encaminhar um chamado aberto para a criação de uma Ordem de Serviço.</p>
             </details>
             <details class="faq-item">
                 <summary>O que acontece ao concluir uma Ordem de Serviço?</summary>

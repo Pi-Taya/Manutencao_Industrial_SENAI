@@ -14,6 +14,7 @@ use App\Http\Controllers\PecaController;
 use App\Http\Controllers\HistoricoMaquinaController;
 use App\Http\Controllers\AgendaController;
 use App\Http\Controllers\IndicadorController;
+use App\Http\Controllers\RelatorioController;
 
 Route::middleware('guest')->group(function () {
     Route::get('/entrar', [AuthController::class, 'exibirLogin'])->name('login');
@@ -76,6 +77,8 @@ Route::middleware(['auth'])->group(function () {
 
     Route::middleware(['perfil:PCM,Gestor,Administrador'])->group(function () {
         Route::get('indicadores', [IndicadorController::class, 'index'])->name('indicadores.index');
+        Route::get('relatorios', [RelatorioController::class, 'index'])->name('relatorios.index');
+        Route::get('relatorios/exportar', [RelatorioController::class, 'exportar'])->name('relatorios.exportar');
     });
 
     Route::middleware(['perfil:Técnico,Gestor,Administrador,PCM'])->group(function () {

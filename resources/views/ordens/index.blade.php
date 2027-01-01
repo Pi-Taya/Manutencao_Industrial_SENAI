@@ -20,6 +20,7 @@
     @endif
 
     <form action="{{ route('ordens.index') }}" method="GET" class="card filter-card">
+        <h2 class="filter-heading">FILTROS DE ORDENS DE SERVIÇO</h2>
         <div class="form-grid">
             <div class="form-field">
                 <label for="status">Status</label>
@@ -89,7 +90,13 @@
                 </tr>
             @empty
                 <tr>
-                    <td class="empty-state" colspan="9">Nenhuma Ordem de Serviço registrada no momento.</td>
+                    <td class="empty-state" colspan="9">
+                        Nenhuma Ordem de Serviço encontrada.
+                        <a class="table-link" href="{{ route('ordens.index') }}">Limpar filtros</a>
+                        @if(in_array(auth()->user()->perfil->tipo_perfil ?? '', ['PCM', 'Gestor', 'Administrador']))
+                            <a class="table-link" href="{{ route('ordens.create') }}">Abrir OS a partir de Chamado</a>
+                        @endif
+                    </td>
                 </tr>
             @endforelse
         </tbody>

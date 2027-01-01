@@ -104,6 +104,12 @@
                                 <span>Indicadores</span>
                             </a>
                         </li>
+                        <li data-nav-item data-nav-label="relatórios exportar csv pdf">
+                            <a href="{{ route('relatorios.index') }}" class="{{ request()->routeIs('relatorios.*') ? 'active' : '' }}">
+                                <span class="nav-icon" aria-hidden="true">▧</span>
+                                <span>Relatórios</span>
+                            </a>
+                        </li>
                     @endif
 
                     @if(in_array($perfilAtual, ['Gestor', 'PCM', 'Técnico', 'Administrador']))
@@ -240,6 +246,27 @@
                     }
                 });
             }
+
+            document.addEventListener('submit', (evento) => {
+                const formulario = evento.target;
+                if (!(formulario instanceof HTMLFormElement)
+                    || evento.defaultPrevented
+                    || formulario.method.toUpperCase() === 'GET') {
+                    return;
+                }
+
+                const botao = evento.submitter || formulario.querySelector('button[type="submit"], input[type="submit"]');
+                if (!botao || botao.disabled) {
+                    return;
+                }
+
+                botao.disabled = true;
+                if (botao instanceof HTMLInputElement) {
+                    botao.value = 'Salvando...';
+                } else {
+                    botao.textContent = 'Salvando...';
+                }
+            });
         })();
     </script>
 </body>

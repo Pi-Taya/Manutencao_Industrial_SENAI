@@ -40,7 +40,10 @@
                         </tr>
                     @empty
                         <tr>
-                            <td class="empty-state" colspan="6">Não há chamados encerrados para exibir.</td>
+                            <td class="empty-state" colspan="6">
+                                Não há chamados encerrados para exibir.
+                                <a class="table-link" href="{{ route('chamados.index') }}">Ver chamados abertos</a>
+                            </td>
                         </tr>
                     @endforelse
                 </tbody>

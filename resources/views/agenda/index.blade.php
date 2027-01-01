@@ -80,7 +80,12 @@
         </header>
 
         @if ($agendamentos->isEmpty())
-            <p class="empty-state">Nenhuma manutenção agendada para esta data.</p>
+            <p class="empty-state">
+                Nenhuma manutenção agendada para esta data.
+                @if ($podeCadastrar)
+                    <a class="table-link" href="{{ route('agenda.create') }}">Criar agendamento para esta data</a>
+                @endif
+            </p>
         @else
             <div class="table-wrap">
                 <table class="data-table">

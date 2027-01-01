@@ -25,6 +25,8 @@
         <p class="alert alert-warning"><strong>Esta Ordem de Serviço está CONCLUÍDA e bloqueada para alterações.</strong></p>
     @elseif($ordem->status === 'Cancelada')
         <p class="alert alert-warning"><strong>Esta Ordem de Serviço está CANCELADA e bloqueada para alterações.</strong></p>
+    @elseif($perfilUsuario === 'Técnico' && !$isTecnicoAlocado)
+        <p class="alert alert-warning"><strong>Modo somente leitura:</strong> você não está alocado a esta OS. As ações de execução ficam disponíveis apenas para técnicos alocados e gestores.</p>
     @endif
 
     @if(session('success'))
@@ -127,7 +129,7 @@
                 @csrf
                 <div class="form-grid">
                     <div class="form-field">
-                        <label for="id_peca">Peça disponível</label>
+                        <label for="id_peca">Peça disponível *</label>
                         <select name="id_peca" id="id_peca" required>
                             <option value="">Selecione uma peça</option>
                             @foreach($pecasDisponiveis as $pecaDisponivel)
@@ -138,10 +140,11 @@
                         </select>
                     </div>
                     <div class="form-field">
-                        <label for="quantidade_utilizada">Quantidade</label>
+                        <label for="quantidade_utilizada">Quantidade *</label>
                         <input type="number" name="quantidade_utilizada" id="quantidade_utilizada" min="1" step="1" value="1" required>
                     </div>
                 </div>
+                <p class="field-help required-fields-legend">* Campos obrigatórios</p>
                 @error('quantidade_utilizada')<p class="error-msg" role="alert">{{ $message }}</p>@enderror
                 @if($pecasDisponiveis->isEmpty())
                     <p class="alert alert-warning">Não há peças ativas com saldo disponível.</p>
@@ -244,6 +247,7 @@
                 <textarea name="descricao_laudo" id="descricao_laudo" rows="4" cols="60" required placeholder="Descreva a causa raiz encontrada, o serviço realizado e observações técnicas...">{{ old('descricao_laudo', $ordem->parecer->descricao_laudo ?? '') }}</textarea>
             </div>
             <button type="submit">{{ $ordem->parecer ? 'Atualizar Parecer Técnico' : 'Salvar Parecer Técnico' }}</button>
+            <p class="field-help required-fields-legend">* Campos obrigatórios</p>
         </form>
     @endif
     </section>

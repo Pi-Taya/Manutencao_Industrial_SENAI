@@ -3,7 +3,10 @@
 @section('title', 'Editar fabricante - PITAYA Control')
 
 @section('content')
-    <header class="page-header"><h1>Editar fabricante</h1></header>
+    <header class="page-header">
+        <h1>Editar fabricante</h1>
+        <a class="btn-secondary" href="{{ route('fabricantes.index') }}">Voltar</a>
+    </header>
     @if($errors->any())
         <div class="alert alert-danger"><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
     @endif
@@ -23,6 +26,7 @@
             <label for="email">E-mail de contato</label>
             <input type="email" id="email" name="email" value="{{ old('email', $fabricante->email) }}">
         </div>
+        <p class="field-help required-fields-legend">* Campos obrigatórios</p>
         <div class="form-actions">
             <button type="submit">Atualizar fabricante</button>
             <a class="btn-secondary" href="{{ route('fabricantes.index') }}">Cancelar</a>

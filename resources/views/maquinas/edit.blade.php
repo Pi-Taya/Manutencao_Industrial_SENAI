@@ -24,12 +24,12 @@
 
         <div class="form-field">
             <label for="codigo_tag">Código TAG *:</label>
-            <input type="text" id="codigo_tag" name="codigo_tag" value="{{ old('codigo_tag', $maquina->codigo_tag) }}" required>
+            <input type="text" id="codigo_tag" name="codigo_tag" value="{{ old('codigo_tag', $maquina->codigo_tag) }}" required placeholder="Ex.: PRENSA-07">
         </div>
 
         <div class="form-field">
             <label for="nome_maquina">Nome da Máquina *:</label>
-            <input type="text" id="nome_maquina" name="nome_maquina" value="{{ old('nome_maquina', $maquina->nome_maquina) }}" required>
+            <input type="text" id="nome_maquina" name="nome_maquina" value="{{ old('nome_maquina', $maquina->nome_maquina) }}" required placeholder="Ex.: Prensa hidráulica da linha 2">
         </div>
 
         <div class="form-field">
@@ -93,6 +93,7 @@
             </select>
         </div>
 
+        <p class="field-help required-fields-legend">* Campos obrigatórios</p>
         <div class="form-actions">
             <button type="submit">Atualizar Máquina</button>
             <a class="btn-secondary" href="{{ route('maquinas.index') }}">Cancelar</a>

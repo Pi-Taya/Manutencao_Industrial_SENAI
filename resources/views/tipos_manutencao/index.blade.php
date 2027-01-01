@@ -13,6 +13,7 @@
     @if(session('error'))<div class="alert alert-danger">{{ session('error') }}</div>@endif
 
     <form method="GET" action="{{ route('tipos-manutencao.index') }}" class="card filter-card">
+        <h2 class="filter-heading">FILTROS DE MANUTENÇÃO</h2>
         <div class="form-grid">
             <div class="form-field">
                 <label for="search">Busca por tipo ou descrição</label>
