@@ -38,7 +38,7 @@
         </div>
 
         <div class="agenda-calendar-grid agenda-calendar-weekdays" aria-hidden="true">
-            @foreach (['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'] as $diaSemana)
+            @foreach (['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'] as $diaSemana)
                 <span>{{ $diaSemana }}</span>
             @endforeach
         </div>

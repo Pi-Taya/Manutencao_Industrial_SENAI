@@ -87,11 +87,11 @@
         <section class="dashboard-card" aria-labelledby="calendar-heading">
             <header class="dashboard-card-heading calendar-month-title">
                 <span class="heading-icon" aria-hidden="true">▦</span>
-                <h2 id="calendar-heading">{{ \Illuminate\Support\Str::upper($inicioMes->locale(config('app.locale'))->translatedFormat('F Y')) }}</h2>
+                <h2 id="calendar-heading">{{ \Illuminate\Support\Str::upper($inicioMes->locale('pt_BR')->translatedFormat('F Y')) }}</h2>
             </header>
 
             <div class="calendar-grid" role="grid" aria-label="Calendário mensal">
-                @foreach(['D', 'S', 'T', 'Q', 'Q', 'S', 'S'] as $diaSemana)
+                @foreach(['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'] as $diaSemana)
                     <span class="calendar-weekday" role="columnheader">{{ $diaSemana }}</span>
                 @endforeach
 

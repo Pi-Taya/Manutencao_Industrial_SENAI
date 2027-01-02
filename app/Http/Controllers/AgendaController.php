@@ -33,7 +33,7 @@ class AgendaController extends Controller
         ]);
         $dataSelecionada = CarbonImmutable::parse($dados['data'] ?? now()->toDateString());
         $mes = $dataSelecionada->startOfMonth();
-        $deslocamentoInicial = $mes->dayOfWeekIso - 1;
+        $deslocamentoInicial = $mes->dayOfWeek;
         $diasNoMes = $mes->daysInMonth;
         $diasCalendario = array_merge(
             array_fill(0, $deslocamentoInicial, null),
